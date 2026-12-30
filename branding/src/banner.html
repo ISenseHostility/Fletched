@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fletched: banner</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 512px; }
+  .title { position: absolute; left: 640px; top: 36px; }
+  .wordmark { font-size: 200px; --o: 8px; }
+  .tagline {
+    position: absolute; left: 648px; top: 254px;
+    font: 500 34px/1.3 'Pixelify Sans', sans-serif;
+    color: var(--mist);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink);
+  }
+  .tagline b { color: var(--glow); font-weight: 500; }
+  .chips { position: absolute; left: 648px; top: 370px; display: flex; gap: 16px; }
+  .chip { font-size: 22px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="title wordmark">
+      <span class="back">Fletched</span>
+      <span class="front"><i class="silver">Fletch</i><i class="glow">ed</i></span>
+    </div>
+    <div class="tagline">The fletching table finally works.<br><b>Craft arrows that do your chores!</b></div>
+    <div class="chips"><span class="chip">Fabric</span><span class="chip">Forge</span><span class="chip">NeoForge</span></div>
+  </div>
+</div>
+<script>
+  const { C, px, rect, vGradient, draw, outline, S, frame, clock, sway, part, twinkles, stars, firs, soil, rock, night, burst, arrows, show, canvas } = PX;
+  const W = 200, H = 64, SCALE = 8;
+
+  // The torch on the cave wall goes out, the bow is drawn, and at frame SHOT a torch arrow flies off and lights the cave again.
+  const DARK = 12, DRAWN = 18, SHOT = 28, HIT = 33;
+  const spot = { x: 53, y: 28 }, bow = { x: 9, y: 38 }, archer = { x: 4, y: 37 };
+
+  arrows().then(({ item, side }) => {
+    const torch = outline(side('torch_arrow'));
+    show(W, H, SCALE, (c) => {
+      vGradient(c, 0, 0, W, H, [C.p0, C.p1, C.p2, C.p3, C.p4]);
+      const inside = frame(c, W, H, 4, C.ink, null);
+      const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+      stars(c, W, 40, 12, 60, (x, y) => inner(x, y) && !(x > 78 && x < 158 && y > 6)); // none behind the words
+      firs(c, 74, W, 57, 5, C.p1, inner, [9, 20]);
+      soil(c, 60, W, 56, H, inner);
+
+      // The cave, cut open: a wall at the back, a floor, a roof and the rock on the right with gems in it.
+      const cave = canvas(W, H), k = cave.getContext('2d', { willReadFrequently: true });
+      rock(k, 1, 0, 72, 64, 4, inner);
+      night(k, 0, 0, 73, 64, [], 0.62, C.p1);
+      const solid = (x, y) => inner(x, y) && (y >= 56 || y < 10 - (x % 24 > 15 ? 3 : 0) || x >= 57 + (y < 24 || y > 47 ? -8 : 0)) && x < 73 - (y < 8 ? 8 : 0);
+      rock(k, 1, 0, 72, 64, 9, solid, 0.34);
+      for (let x = 1; x < 73; x++) for (let y = 1; y < 63; y++) if (solid(x, y) && !solid(x, y - 1) && inner(x, y - 1)) px(k, x, y, C.s4);
+
+      const lit = clock.at < DARK ? 1 : clock.at < HIT ? 1 - part(DARK, 5) : part(HIT - 1, 4), flicker = Math.floor(clock.at / 2) % 3 * 0.6;
+      const flying = clock.at >= SHOT && clock.at < HIT, on = lit > 0 && !flying;
+      const fly = part(SHOT, HIT - SHOT), at = { x: Math.round(bow.x + 4 + (spot.x - bow.x - 20) * fly), y: Math.round(bow.y + 5 + (spot.y - bow.y - 6) * fly - Math.sin(fly * Math.PI) * 3) };
+      const drawn = clock.at >= DRAWN && clock.at < SHOT, pull = drawn ? part(DRAWN, 7) : 0;
+      const lights = [];
+      if (on) lights.push([spot.x + 1, spot.y + 2, lit * (44 + flicker)]);
+      if (flying) lights.push([at.x + 15, at.y + 3, 19]);
+      if (drawn) lights.push([bow.x + 15 - pull * 3, bow.y + 8, 15 + flicker]);
+      night(k, 0, 0, 73, 64, lights, 0.3, C.p0);
+      c.drawImage(cave, 0, 0);
+
+      // The archer and the bow stay easier to see than the rock.
+      const someone = canvas(W, H), o = someone.getContext('2d', { willReadFrequently: true });
+      draw(o, S.bow(pull), bow.x, bow.y);
+      draw(o, S.archer(), archer.x, archer.y);
+      night(o, 0, 0, 73, 64, lights, 0.55, C.p2);
+      c.drawImage(someone, 0, 0);
+      if (drawn) draw(c, torch, bow.x + 5 - Math.round(pull * 3), bow.y + 5);
+      if (flying) {
+        draw(c, torch, at.x, at.y);
+        for (let i = 1; i < 6; i++) if ((i + clock.at) % 2) px(c, at.x - i * 3, at.y + 3 + (i % 3) - 1, i < 3 ? C.glowLight : C.glow);
+      }
+      if (on) {
+        draw(c, S.torch(), spot.x - 2, spot.y - 4);
+        burst(c, spot.x, spot.y, part(HIT, 8), [C.glowLight, C.glow, C.white], 3, 14, 14);
+        [[0, 3], [7, -2], [14, 1]].forEach(([from, dx]) => { const t = ((clock.at + from) % 16) / 16; if (t < 0.6 && lit === 1) px(c, spot.x + dx - 1, spot.y - 6 - Math.round(t * 9), t < 0.3 ? C.glow : C.glowDark); });
+        // Gems glitter in the light.
+        twinkles(c, [[60, 29, 2], [68, 28, 1], [53, 12, 1], [68, 12, 2]], (i) => lit * Math.max(0, Math.sin(2 * Math.PI * (clock.at + i * 7) / 24)));
+      }
+
+      // On the right, the table it's all made on, and the three parts floating down to it.
+      draw(c, S.table(), 176, 41);
+      const f = Math.round(1.4 * sway()), g = Math.round(1.4 * sway() * -1);
+      draw(c, outline(item('torch', 'blazing', 'straight')), 178, 20 + f);
+      draw(c, outline(item('bouncy', 'diving', 'fetching')), 163, 6 + g);
+      twinkles(c, [[176, 36, 2], [193, 17, 2], [161, 26, 1], [184, 12, 1]]);
+
+      frame(c, W, H, 4, C.ink, null);
+    }, 48);
+  }).catch((e) => console.error(e.message));
+</script>
+</body>
+</html>

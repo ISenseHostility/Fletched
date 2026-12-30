@@ -1,0 +1,11 @@
+plugins {
+	id 'java'
+	id 'net.minecraftforge.gradle'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+apply from: rootProject.file('gradle/forge.gradle')
+
+dependencies {
+	implementation minecraft.dependency("net.minecraftforge:forge:${forge_26_1}")
+}

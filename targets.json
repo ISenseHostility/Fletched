@@ -1,0 +1,68 @@
+[
+	{
+		"name": "fabric-1.20.1",
+		"loaders": ["Fabric"],
+		"minecraft": ["1.20.1"],
+		"java": 17
+	},
+	{
+		"name": "forge-1.20.1",
+		"loaders": ["Forge", "NeoForge"],
+		"minecraft": ["1.20.1"],
+		"java": 17
+	},
+	{
+		"name": "fabric-1.21.1",
+		"loaders": ["Fabric"],
+		"minecraft": ["1.21.1"],
+		"java": 21
+	},
+	{
+		"name": "forge-1.21.1",
+		"loaders": ["Forge"],
+		"minecraft": ["1.21.1"],
+		"java": 21
+	},
+	{
+		"name": "neoforge-1.21.1",
+		"loaders": ["NeoForge"],
+		"minecraft": ["1.21.1"],
+		"java": 21
+	},
+	{
+		"name": "fabric-26.1",
+		"loaders": ["Fabric"],
+		"minecraft": ["26.1", "26.1.1", "26.1.2", "26.2", "26.3"],
+		"java": 25
+	},
+	{
+		"name": "forge-26.1",
+		"loaders": ["Forge"],
+		"minecraft": ["26.1", "26.1.1", "26.1.2", "26.2", "26.3"],
+		"java": 25
+	},
+	{
+		"name": "neoforge-26.1",
+		"loaders": ["NeoForge"],
+		"minecraft": ["26.1", "26.1.1", "26.1.2", "26.2", "26.3"],
+		"java": 25
+	},
+	{
+		"name": "fabric-26.4",
+		"loaders": ["Fabric"],
+		"minecraft": ["26.4", "26.4.1"],
+		"java": 25
+	},
+	{
+		"name": "forge-26.4",
+		"loaders": ["Forge"],
+		"minecraft": ["26.4", "26.4.1"],
+		"java": 25
+	},
+	{
+		"name": "neoforge-26.4",
+		"loaders": ["NeoForge"],
+		"minecraft": ["26.4", "26.4.1"],
+		"java": 25
+	}
+]

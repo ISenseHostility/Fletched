@@ -1,0 +1,9 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "fletched:item/shaft_blazing",
+		"layer1": "fletched:item/tail_straight",
+		"layer2": "fletched:item/tip_bouncy",
+		"layer3": "fletched:item/drops"
+	}
+}

@@ -1,0 +1,30 @@
+{
+	"values": [
+		"fletched:straight_arrow",
+		"fletched:fetching_arrow",
+		"fletched:blazing_arrow",
+		"fletched:straight_blazing_arrow",
+		"fletched:fetching_blazing_arrow",
+		"fletched:diving_arrow",
+		"fletched:straight_diving_arrow",
+		"fletched:fetching_diving_arrow",
+		"fletched:torch_arrow",
+		"fletched:straight_torch_arrow",
+		"fletched:fetching_torch_arrow",
+		"fletched:blazing_torch_arrow",
+		"fletched:straight_blazing_torch_arrow",
+		"fletched:fetching_blazing_torch_arrow",
+		"fletched:diving_torch_arrow",
+		"fletched:straight_diving_torch_arrow",
+		"fletched:fetching_diving_torch_arrow",
+		"fletched:bouncy_arrow",
+		"fletched:straight_bouncy_arrow",
+		"fletched:fetching_bouncy_arrow",
+		"fletched:blazing_bouncy_arrow",
+		"fletched:straight_blazing_bouncy_arrow",
+		"fletched:fetching_blazing_bouncy_arrow",
+		"fletched:diving_bouncy_arrow",
+		"fletched:straight_diving_bouncy_arrow",
+		"fletched:fetching_diving_bouncy_arrow"
+	]
+}

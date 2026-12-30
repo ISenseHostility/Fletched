@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fletched: three of the chores</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 480px; }
+  .text { position: absolute; top: 24px; width: 512px; text-align: center; }
+  .text b { display: block; font: 72px/0.8 'Jersey 10', sans-serif; color: var(--glow); --s: 4px; }
+  .text span { display: block; margin-top: 12px; font: 500 27px/1.2 'Pixelify Sans', sans-serif; color: var(--mist); --s: 3px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="text" style="left: 16px"><b class="px-text">Torch</b><span class="px-text">Lands as a torch</span></div>
+    <div class="text" style="left: 544px"><b class="px-text">Bouncy</b><span class="px-text">Hits things around corners</span></div>
+    <div class="text" style="left: 1072px"><b class="px-text">Fetching</b><span class="px-text">Brings your loot back</span></div>
+  </div>
+</div>
+<script>
+  const { C, px, rect, vGradient, draw, outline, sprite, S, frame, clock, part, sway, twinkles, stars, firs, soil, rock, night, burst, arrows, turn, canvas, show } = PX;
+  const W = 200, H = 60, SCALE = 8, WIDE = 64;
+
+  arrows().then(({ side }) => {
+    const own = Object.fromEntries(['torch', 'bouncy', 'fetching'].map((name) => [name, outline(side(name + '_arrow'))]));
+    /** One picture of its own, `WIDE` pixels wide. */
+    const panel = (c, x, paint) => {
+      const art = canvas(WIDE, H), k = art.getContext('2d', { willReadFrequently: true });
+      vGradient(k, 0, 0, WIDE, H, [C.p1, C.p2, C.p3, C.p4]);
+      const inside = frame(k, WIDE, H, 3, C.ink, null), inner = (i, j) => inside(i, j) && i > 0 && j > 0 && i < WIDE - 1 && j < H - 1;
+      paint(k, inner);
+      frame(k, WIDE, H, 3, C.ink, null);
+      for (let i = 2; i < WIDE - 2; i++) px(k, i, 1, C.p6);
+      c.drawImage(art, x, 0);
+    };
+
+    show(W, H, SCALE, (c) => {
+      // A dark tunnel. The second torch goes out, and a torch arrow brings a new one.
+      panel(c, 2, (k, inner) => {
+        const OFF = 10, SHOT = 22, HIT = 30, bright = clock.at < HIT ? 1 - part(OFF, 6) : part(HIT - 1, 4);
+        const wall = canvas(WIDE, H), w = wall.getContext('2d', { willReadFrequently: true });
+        rock(w, 1, 22, 62, 30, 6, inner);
+        night(w, 0, 0, WIDE, H, [], 0.7, C.p1);
+        rock(w, 1, 14, 62, 8, 8, inner);
+        rock(w, 1, 52, 62, 8, 11, inner);
+        for (let x = 1; x < 63; x++) px(w, x, 52, C.s4);
+        const x = Math.round(-14 + 48 * part(SHOT, HIT - SHOT)), flying = clock.at >= SHOT && clock.at < HIT;
+        const lights = [[13, 36, 17 + (clock.at % 4 > 1 ? 1 : 0)]];
+        if (bright > 0) lights.push([48, 36, bright * 20]);
+        if (flying) lights.push([x + 16, 36, 12]);
+        night(w, 0, 0, WIDE, H, lights, 0.32, C.p0);
+        rect(w, 1, 1, 62, 21, C.p1);
+        k.drawImage(wall, 0, 0);
+        vGradient(k, 1, 1, 62, 21, [C.p1, C.p2]);
+        for (let i = 1; i < 63; i++) px(k, i, 22, C.ink);
+        draw(k, S.torch(false), 10, 32);
+        if (bright > 0.2) draw(k, S.torch(false), 45, 32);
+        if (flying) draw(k, own.torch, x, 33);
+        burst(k, 48, 36, part(HIT, 7), [C.glowLight, C.glow, C.white], 4, 12, 10);
+      });
+
+      // A bouncy arrow that comes back from the wall and finds the slime behind the corner.
+      panel(c, 68, (k, inner) => {
+        stars(k, WIDE, 40, 7, 26, (x, y) => inner(x, y) && y > 20);
+        soil(k, 1, 63, 52, 59, inner);
+        rock(k, 54, 24, 9, 28, 5, inner);
+        rock(k, 25, 38, 9, 14, 2, inner);
+        for (let y = 24; y < 52; y++) px(k, 53, y, C.ink);
+        for (let i = 53; i < 63; i++) px(k, i, 23, C.ink);
+        for (let y = 38; y < 52; y++) { px(k, 24, y, C.ink); px(k, 34, y, C.ink); }
+        for (let i = 24; i < 35; i++) px(k, i, 37, C.ink);
+        const there = part(4, 9), back = part(13, 6), HIT = 19, dead = clock.at >= HIT && clock.at < 42;
+        const hop = Math.round(2 * Math.abs(Math.sin(Math.PI * clock.at / 8)));
+        if (!dead) {
+          const grow = clock.at >= 42 ? part(41, 5) : 1, size = Math.max(3, Math.round(10 * grow));
+          const body = { fill: C.slime, light: C.slimeLight, dark: C.slimeDark, outline: C.ink };
+          const blob = PX.bevel(size, size, () => true, { ...body, paint: (x, y) => (size === 10 && y > 2 && y < 5 && (x === 6 || x === 7 || x === 2 || x === 3) ? C.ink : size === 10 && y === 7 && x === 5 ? C.ink : null) });
+          draw(k, blob, 38 + Math.round((10 - size) / 2), 52 - size - 1 - (clock.at < 13 || clock.at >= 46 ? hop : 0));
+        }
+        burst(k, 44, 46, part(HIT, 10), [C.slimeLight, C.slime, C.white], 9, 18, 12);
+        burst(k, 53, 28, part(12, 5), [C.slimeLight, C.white], 2, 7, 6);
+        if (clock.at >= 4 && clock.at < 13) draw(k, own.bouncy, Math.round(-16 + 52 * there), Math.round(33 - Math.sin(there * Math.PI * 0.6) * 7));
+        else if (clock.at >= 13 && clock.at < HIT) draw(k, turn(own.bouncy, true, false), Math.round(36 - 3 * back), Math.round(26 + 17 * back));
+      });
+
+      // A fetching arrow picks up a gem on the far side of a lava lake, and brings it home.
+      panel(c, 134, (k, inner) => {
+        stars(k, WIDE, 40, 3, 26, (x, y) => inner(x, y) && y > 20);
+        firs(k, 2, 62, 50, 4, C.p2, inner, [8, 14]);
+        soil(k, 1, 63, 50, 59, inner);
+        for (let x = 20; x < 46; x++) for (let y = 51; y < 59; y++) {
+          const wave = Math.sin((x + clock.at * 0.5) * Math.PI / 6);
+          px(k, x, y, x === 20 || x === 45 ? C.ink : y === 51 ? C.p1 : y === 52 ? (wave > 0.2 ? C.glowLight : C.glow) : (x * 3 + y * 5 + Math.floor(clock.at / 6)) % 9 < 2 ? C.glow : y < 55 ? '#e0641c' : '#b8430f');
+        }
+        const OUT = 5, AT = 14, HOME = 30;
+        const out = part(OUT, AT - OUT), home = part(AT + 4, HOME - AT - 4), gemThere = clock.at < AT || clock.at >= 42;
+        if (gemThere) draw(k, S.gem(), 51, 41 + (clock.at < AT ? Math.round(sway(2)) : 0));
+        if (clock.at >= 42) burst(k, 55, 45, part(41, 5), [C.white, C.gemLight], 2, 8, 6);
+        if (clock.at >= OUT && clock.at < AT) draw(k, own.fetching, Math.round(-16 + 54 * out), Math.round(41 - Math.sin(out * Math.PI) * 14));
+        else if (clock.at >= AT && clock.at < AT + 4) { draw(k, own.fetching, 38, 41); burst(k, 55, 45, part(AT - 1, 5), [C.white, C.gemLight, C.gem], 5, 12, 8); }
+        else if (clock.at >= AT + 4 && clock.at < HOME) {
+          const x = Math.round(38 - 58 * home), y = Math.round(41 - Math.sin(home * Math.PI) * 16);
+          draw(k, turn(own.fetching, true, false), x, y);
+          draw(k, S.gem(), x + 5, y - 7);
+        }
+      });
+    }, 48);
+  }).catch((e) => console.error(e.message));
+</script>
+</body>
+</html>

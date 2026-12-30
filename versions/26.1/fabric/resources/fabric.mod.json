@@ -1,0 +1,32 @@
+{
+	"schemaVersion": 1,
+	"id": "fletched",
+	"version": "${version}",
+	"name": "Fletched",
+	"description": "The fletching table finally works. Swap an arrow's parts and it does chores: places torches, bounces off walls, flies dead straight, dives, starts fires and fetches your loot.",
+	"authors": [
+		"ISenseHostility"
+	],
+	"contact": {
+		"homepage": "https://github.com/ISenseHostility/Fletched",
+		"sources": "https://github.com/ISenseHostility/Fletched",
+		"issues": "https://github.com/ISenseHostility/Fletched/issues"
+	},
+	"license": "MIT",
+	"icon": "fletched_logo.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"io.github.isensehostility.fletched.FabricEntry"
+		],
+		"client": [
+			"io.github.isensehostility.fletched.client.FabricClientEntry"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.18.4",
+		"minecraft": ">=26.1 <26.4-",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

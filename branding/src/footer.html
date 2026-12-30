@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fletched: footer</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 208px; }
+  .center { position: absolute; left: 0; width: 1600px; top: 30px; text-align: center; }
+  .wordmark { font-size: 96px; --o: 6px; }
+  .sub {
+    position: absolute; left: 0; width: 1600px; top: 130px; text-align: center;
+    font: 500 28px/1 'Pixelify Sans', sans-serif; color: var(--mist-dim);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink);
+  }
+  .sub b { color: var(--glow); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="center"><div class="wordmark">
+      <span class="back">Happy hunting</span>
+      <span class="front"><i class="silver">Happy</i> <i class="glow">hunting</i></span>
+    </div></div>
+    <div class="sub">Every arrow has a <b>job</b> to do.</div>
+  </div>
+</div>
+<script>
+  const { C, px, vGradient, draw, outline, S, frame, clock, part, twinkles, stars, firs, soil, glow, arrows, turn, show } = PX;
+  const W = 200, H = 26, SCALE = 8;
+
+  arrows().then(({ side }) => show(W, H, SCALE, (c) => {
+    vGradient(c, 0, 0, W, H, [C.p1, C.p2, C.p3, C.p4]);
+    const inside = frame(c, W, H, 3, C.ink, null);
+    const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+    stars(c, W, 18, 9, 40, (x, y) => inner(x, y) && (x < 66 || x > 134)); // none behind the words
+    firs(c, 2, 62, 22, 3, C.p1, inner, [7, 15]);
+    firs(c, 140, 198, 22, 8, C.p1, inner, [7, 15]);
+    soil(c, 1, W - 1, 22, H, inner);
+
+    // The table with a torch next to it on the left, a gem far away on the right, and an arrow that goes to get it.
+    glow(c, 33, 13, 11 + (Math.floor(clock.at / 2) % 3) * 0.5, ['#27463f', '#5a5a34', '#a4722a'], (x, y) => inner(x, y) && y < 22);
+    draw(c, S.table(), 10, 6);
+    draw(c, S.torch(false), 30, 11);
+    const fetching = outline(side('fetching_arrow')), OUT = 6, AT = 16, HOME = 32;
+    const out = part(OUT, AT - OUT), home = part(AT + 3, HOME - AT - 3);
+    if (clock.at < AT || clock.at >= 42) draw(c, S.gem(), 178, 14);
+    PX.burst(c, 182, 17, part(AT - 1, 6), [C.white, C.gemLight], 5, 12, 8);
+    PX.burst(c, 182, 17, part(41, 6), [C.white, C.gemLight], 7, 9, 6);
+    if (clock.at >= OUT && clock.at < AT + 3) draw(c, fetching, Math.round(20 + 145 * out), Math.round(14 - Math.sin(out * Math.PI) * 11));
+    else if (clock.at >= AT + 3 && clock.at < HOME) {
+      const x = Math.round(165 - 145 * home), y = Math.round(14 - Math.sin(home * Math.PI) * 9);
+      draw(c, turn(fetching, true, false), x, y);
+      draw(c, S.gem(), x + 6, y - 5);
+    }
+    twinkles(c, [[52, 6, 2], [58, 13, 1], [146, 8, 1], [160, 5, 2], [192, 9, 1]]);
+
+    frame(c, W, H, 3, C.ink, null);
+  }, 48)).catch((e) => console.error(e.message));
+</script>
+</body>
+</html>

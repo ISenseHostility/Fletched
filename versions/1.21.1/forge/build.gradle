@@ -1,0 +1,15 @@
+plugins {
+	id 'java'
+	id 'net.minecraftforge.gradle'
+}
+
+apply from: rootProject.file('gradle/mod.gradle')
+apply from: rootProject.file('gradle/forge.gradle')
+
+minecraft {
+	mappings channel: 'official', version: '1.21.1'
+}
+
+dependencies {
+	implementation minecraft.dependency("net.minecraftforge:forge:${forge_1_21_1}")
+}

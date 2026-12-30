@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fletched: section header</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 160px; }
+  .title { position: absolute; left: 200px; top: 26px; }
+  .wordmark { font-size: 100px; --o: 6px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="title wordmark">
+      <span class="back"></span>
+      <span class="front"><i class="silver"></i></span>
+    </div>
+  </div>
+</div>
+<script>
+  const { C, canvas, px, vGradient, glow, dither, draw, compose, outline, S, frame, stars, rock, night, arrows, clock, sway, loop, glint, part, burst, show, param } = PX;
+  const W = 200, H = 20, SCALE = 8;
+  const title = param('title', 'Section');
+  const iconName = param('icon', 'star');
+  document.querySelector('.back').textContent = title;
+  document.querySelector('.front i').textContent = title;
+
+  // Every header has an arrow of its own that flies past the title.
+  const KINDS = ['torch', 'bouncy', 'blazing', 'diving', 'straight', 'fetching'];
+  Promise.all([document.fonts.ready, arrows()]).then(([, art]) => show(W, H, SCALE, (c) => paint(c, art), 24))
+    .catch((e) => console.error(e.message));
+
+  function paint(c, { item, side }) {
+    vGradient(c, 0, 0, W, H, [C.p2, C.p3, C.p4]);
+    const inside = frame(c, W, H, 3, C.ink, null);
+    const titleEnd = Math.ceil((200 + document.querySelector('.title').offsetWidth) / SCALE) + 4;
+    stars(c, W, 16, title.length * 5 + 1, 26, (x, y) => inside(x, y) && x > titleEnd);
+
+    // Rock comes in from the right, with a torch on it.
+    const wall = canvas(W, H), w = wall.getContext('2d', { willReadFrequently: true });
+    const from = 150, spot = 178;
+    rock(w, from - 6, 2, 56, 16, title.length * 13 + 7, null, 0.16);
+    night(w, from - 6, 0, 56, H, [[spot, 8, 30 + Math.floor(clock.at / 2) % 3]], 0.4, C.p1);
+    const pixels = w.getImageData(0, 0, W, H).data;
+    for (let y = 2; y < H - 1; y++) for (let x = from - 6; x < W - 1; x++) {
+      const i = (y * W + x) * 4;
+      if (inside(x, y) && pixels[i + 3] && dither(x, y, Math.min(1, (x - from + 6) / 18), false, true)) px(c, x, y, `rgb(${pixels[i]}, ${pixels[i + 1]}, ${pixels[i + 2]})`);
+    }
+    draw(c, S.torch(false), spot - 3, 4);
+
+    const kind = KINDS[title.length % KINDS.length], room = from - titleEnd;
+    if (room > 24) {
+      const t = part(3, 13), x = Math.round(titleEnd + (room - 14) * t);
+      if (clock.at >= 3 && t < 1) {
+        draw(c, outline(side(kind + '_arrow')), x, 7);
+        for (let i = 1; i < 5; i++) if ((i + clock.at) % 2 && x - i * 3 > titleEnd) px(c, x - i * 3, 10, i < 3 ? C.mist : C.p8);
+      }
+      burst(c, from + 2, 10, part(15, 6), [C.white, C.mist, C.p8], 3, 9, 7);
+    }
+
+    // Bevel: light from above on the top edge, shadow at the bottom.
+    for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.p6); px(c, x, H - 2, C.p1); }
+
+    // Icon slot on the left. Every icon moves a little.
+    const bob = Math.round(0.8 * sway());
+    const icons = {
+      arrows: () => glint(outline(item('torch', 'plain', 'plain'))),
+      star: () => S.star(),
+      shield: () => glint(S.shield()),
+      table: () => glint(S.table()),
+      gear: () => S.gear(15, loop() * Math.PI / 4),
+      puzzle: () => S.puzzle(),
+      question: () => S.question(),
+      hammer: () => S.hammer(),
+      bubble: () => S.bubble([3, 0, 1, 2][Math.floor(loop() * 4)]),
+      arrow: () => glint(outline(item('bouncy', 'diving', 'fetching'))),
+      tray: () => {
+        const a = S.arrow(), t = S.tray();
+        return compose(t.w, a.h + t.h - 2, [[t, 0, a.h - 2], [a, 1, bob]]);
+      },
+    };
+    const spr = icons[iconName]();
+    const [right, down] = { puzzle: [Math.max(0, bob), 0], question: [0, bob], hammer: [0, sway(2) > 0.6 ? 1 : 0] }[iconName] || [0, 0];
+    const slot = { x: 3, y: 1, w: 18, h: 18 };
+    glow(c, slot.x + slot.w / 2, slot.y + slot.h / 2, 11, [C.p4, C.p5], (x, y) => inside(x, y) && y > 1 && y < H - 2);
+    draw(c, spr, slot.x + Math.floor((slot.w - spr.w) / 2) + right, slot.y + Math.floor((slot.h - spr.h) / 2) + down);
+    // The star and the arrow have twinkles that light up next to them.
+    ({ star: [[7, 5], [17, 14]], arrows: [[17, 13], [6, 6]] }[iconName] || []).forEach(([x, y], i) => {
+      const r = Math.round(1.6 * (i ? -sway() : sway()));
+      if (r > 0) draw(c, S.twinkle(r - 1), x - r + 1, y - r + 1);
+    });
+
+    frame(c, W, H, 3, C.ink, null);
+  }
+</script>
+</body>
+</html>

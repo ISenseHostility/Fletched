@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+issueTrackerURL="https://github.com/ISenseHostility/Fletched/issues"
+
+[[mods]]
+modId="fletched"
+version="${version}"
+displayName="Fletched"
+displayURL="https://github.com/ISenseHostility/Fletched"
+logoFile="fletched_logo.png"
+authors="ISenseHostility"
+description='''The fletching table finally works. Swap an arrow's parts and it does chores: places torches, bounces off walls, flies dead straight, dives, starts fires and fetches your loot.'''
+
+[[dependencies.fletched]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.fletched]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

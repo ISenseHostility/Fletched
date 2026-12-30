@@ -1,0 +1,17 @@
+{
+	"values": [
+		"minecraft:string",
+		{
+			"id": "#c:strings",
+			"required": false
+		},
+		{
+			"id": "#c:string",
+			"required": false
+		},
+		{
+			"id": "#forge:string",
+			"required": false
+		}
+	]
+}

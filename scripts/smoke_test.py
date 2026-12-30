@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""Plays through the mod's rules on a real server, with the finished jar from dist/ in its mods folder.
+
+    python3 scripts/smoke_test.py <fabric|forge|neoforge> <minecraft version> [--loader-version x] [--work folder]
+
+Installs the server into the work folder (kept for next time), then types vanilla commands into its console. Needs the
+right Java for that Minecraft version, in JAVA_HOME_17_X64 / _21_ / _25_ (as on GitHub's runners) or JAVA_HOME.
+"""
+import argparse
+import json
+import os
+import pathlib
+import queue
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+FABRIC_LOADER, FABRIC_INSTALLER = '0.20.1', '2.0.1'
+ARROW = 'fletched:arrow'
+# Ours to worry about if one of these shows up next to the mod's name.
+TROUBLE = re.compile(r'ERROR|WARN|Exception|Couldn.t|Failed|Unknown', re.I)
+
+
+def download(url, path):
+    if path.exists():
+        return path
+    for attempt in range(5):
+        try:
+            # Forge's site turns away Python's default user agent.
+            request = urllib.request.Request(url, headers={'User-Agent': 'fletched-smoke-test'})
+            with urllib.request.urlopen(request, timeout=60) as response:
+                part = path.with_suffix('.part')
+                part.write_bytes(response.read())
+                part.rename(path)
+                return path
+        except OSError as error:
+            print(f'  download failed ({error}), trying again', flush=True)
+            time.sleep(4 * (attempt + 1))
+    raise SystemExit(f'could not download {url}')
+
+
+def java_home(version):
+    for home in (os.environ.get(f'JAVA_HOME_{version}_X64'), f'/usr/lib/jvm/java-{version}-openjdk-amd64', os.environ.get('JAVA_HOME')):
+        if home and pathlib.Path(home, 'bin', 'java').exists():
+            return pathlib.Path(home)
+    raise SystemExit(f'Java {version} not found')
+
+
+def install(loader, minecraft, version, work, java):
+    """Returns the command that starts the server."""
+    if loader == 'fabric':
+        base = 'https://meta.fabricmc.net/v2/versions/loader'
+        download(f'{base}/{minecraft}/{FABRIC_LOADER}/{FABRIC_INSTALLER}/server/jar', work / 'server-launch.jar')
+        return [java / 'bin' / 'java', '-Xmx1500M', '-jar', 'server-launch.jar', 'nogui']
+    if not (work / 'run.sh').exists():
+        if loader == 'forge':
+            url = f'https://maven.minecraftforge.net/net/minecraftforge/forge/{minecraft}-{version}/forge-{minecraft}-{version}-installer.jar'
+        elif minecraft == '1.20.1':
+            url = f'https://maven.neoforged.net/releases/net/neoforged/forge/{version}/forge-{version}-installer.jar'
+        else:
+            url = f'https://maven.neoforged.net/releases/net/neoforged/neoforge/{version}/neoforge-{version}-installer.jar'
+        installer = download(url, work / 'installer.jar')
+        for attempt in range(4):
+            result = subprocess.run([java / 'bin' / 'java', '-jar', installer.name, '--installServer'], cwd=work, capture_output=True, text=True)
+            if result.returncode == 0 and (work / 'run.sh').exists():
+                break
+            print(f'  install failed, trying again: {result.stdout[-200:]!r}', flush=True)
+            time.sleep(5)
+        else:
+            raise SystemExit('could not install the server')
+    (work / 'user_jvm_args.txt').write_text('-Xmx1500M\n')
+    return ['bash', 'run.sh', 'nogui']
+
+
+class Server:
+    def __init__(self, command, work, java):
+        env = dict(os.environ, JAVA_HOME=str(java), PATH=f'{java}/bin:{os.environ["PATH"]}')
+        self.process = subprocess.Popen([str(c) for c in command], cwd=work, env=env, text=True, errors='replace', bufsize=1,
+                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+        self.lines, self.fresh, self.count = [], queue.Queue(), 0
+        threading.Thread(target=self.read, daemon=True).start()
+
+    def read(self):
+        for line in self.process.stdout:
+            self.lines.append(line.rstrip())
+            self.fresh.put(line)
+        self.fresh.put(None)
+
+    def wait_for(self, pattern, seconds):
+        """Everything up to the first line that matches."""
+        seen, end = [], time.time() + seconds
+        while True:
+            try:
+                line = self.fresh.get(timeout=max(0.01, end - time.time()))
+            except queue.Empty:
+                raise TimeoutError(f'no {pattern!r} after {seconds} s') from None
+            if line is None:
+                raise TimeoutError(f'the server stopped while waiting for {pattern!r}')
+            seen.append(line)
+            if re.search(pattern, line):
+                return seen
+
+    def run(self, *commands):
+        """Runs commands and returns what the server printed."""
+        self.count += 1
+        token = f'sync-{self.count}-'
+        self.process.stdin.write('\n'.join(commands) + f'\nsay {token}\n')
+        self.process.stdin.flush()
+        return self.wait_for(token, 30)
+
+    def check(self, condition):
+        return any('yes-it-is' in line for line in self.run(f'execute {condition} run say yes-it-is'))
+
+    def stop(self):
+        if self.process.poll() is None:
+            try:
+                self.process.stdin.write('stop\n')
+                self.process.stdin.flush()
+                self.process.wait(60)
+            except (OSError, subprocess.TimeoutExpired):
+                self.process.kill()
+
+
+class Tests:
+    def __init__(self, server, minecraft):
+        self.server, self.minecraft, self.failed, self.passed = server, minecraft, [], 0
+
+    def expect(self, what, *conditions, seconds=15):
+        """Passes as soon as all conditions hold."""
+        end = time.time() + seconds
+        while not (ok := all(self.server.check(c) for c in conditions)) and time.time() < end:
+            time.sleep(0.1)
+        self.report(what, ok)
+
+    def stays(self, what, *conditions, seconds=1.5):
+        """Passes only if the conditions keep holding for a while."""
+        end = time.time() + seconds
+        ok = True
+        while ok and time.time() < end:
+            ok = all(self.server.check(c) for c in conditions)
+        self.report(what, ok)
+
+    def report(self, what, ok):
+        print(f'  {"ok  " if ok else "FAIL"} {what}', flush=True)
+        self.passed += ok
+        if not ok:
+            self.failed.append(what)
+
+    def item(self, name, potion=None):
+        """An item the way this Minecraft version writes it."""
+        if self.minecraft == '1.20.1':
+            return f'{{id:"fletched:{name}",Count:1b' + (f',tag:{{Potion:"minecraft:{potion}"}}' if potion else '') + '}'
+        return f'{{id:"fletched:{name}",count:1' + (f',components:{{"minecraft:potion_contents":{{potion:"minecraft:{potion}"}}}}' if potion else '') + '}'
+
+    def shoot(self, name, x, y, z, motion, potion=None, tag='shot'):
+        dx, dy, dz = motion
+        self.server.run(f'summon {ARROW} {x} {y} {z} {{Motion:[{dx}d,{dy}d,{dz}d],item:{self.item(name, potion)},Tags:["{tag}"]}}')
+
+    def dispense(self, name, x, y, z, facing='east'):
+        stack = self.item(name).replace('{', '{Slot:0b,', 1)
+        self.server.run(f'setblock {x} {y} {z} air', f'setblock {x} {y} {z} dispenser[facing={facing}]{{Items:[{stack}]}}')
+        self.server.run(f'setblock {x} {y - 1} {z} redstone_block')
+
+    def clear(self):
+        self.server.run(f'kill @e[type={ARROW}]', 'kill @e[type=item]', 'kill @e[tag=target]', 'fill 0 100 0 47 112 24 air')
+
+    def torches(self, *box):
+        """Counts the torches in a box, and takes them away."""
+        text = ''.join(self.server.run('fill {} {} {} {} {} {} air replace wall_torch'.format(*box)))
+        found = re.search(r'filled (\d+) block', text)
+        return int(found.group(1)) if found else 0
+
+    def first_run(self):
+        s = self.server
+        arrow = f'@e[type={ARROW}'
+        s.run('forceload add 0 0 111 24', 'fill 0 99 0 47 99 24 stone')
+        self.clear()
+
+        s.run('fill 9 100 2 9 110 14 stone')
+        self.dispense('torch_arrow', 4, 103, 8)
+        end = time.time() + 10
+        while not (found := self.torches(8, 100, 2, 8, 110, 14)) and time.time() < end:
+            time.sleep(0.1)
+        self.report('a torch arrow from a dispenser puts a torch on the wall', found == 1)
+        self.expect('and is gone', f'unless entity {arrow}]', 'unless entity @e[type=item]')
+        self.shoot('torch_arrow', 5.5, 102.5, 8.5, (0, -1, 0))
+        self.expect('on the floor it becomes a standing torch', 'if block 5 100 8 torch', f'unless entity {arrow}]')
+        self.shoot('torch_arrow', 5.5, 102.5, 8.5, (0, -1, 0))
+        self.expect('where a torch already is, it is just an arrow', f'if entity {arrow},nbt={{inGround:1b}}]', 'if block 5 100 8 torch')
+        self.clear()
+        s.run('fill 2 104 5 8 104 11 stone')
+        self.shoot('torch_arrow', 5.5, 102.5, 8.5, (0, 1, 0))
+        self.expect('in a ceiling it is just an arrow', f'if entity {arrow},nbt={{inGround:1b}}]', 'if block 5 103 8 air')
+        self.clear()
+        s.run('fill 2 100 5 8 100 11 stone', 'fill 3 100 6 7 100 10 water')
+        self.shoot('torch_arrow', 5.5, 102.5, 8.5, (0, -1, 0))
+        self.expect('under water it is just an arrow', f'if entity {arrow},nbt={{inGround:1b}}]', 'if block 5 100 8 water')
+
+        self.clear()
+        s.run('fill 9 100 2 9 110 14 stone', 'fill 2 100 2 2 110 14 stone')
+        self.shoot('bouncy_arrow', 5.5, 106.5, 8.5, (2, 0, 0))
+        self.expect('a bouncy arrow bounces', f'if entity {arrow},nbt={{Bounces:1}}]')
+        self.expect('several times', f'unless entity {arrow},nbt={{Bounces:1}}]', f'if entity {arrow},nbt=!{{Bounces:0}}]')
+        self.expect('and ends up stuck, between the walls', f'positioned 3 100 2 if entity {arrow},nbt={{inGround:1b}},dx=5,dy=10,dz=12]')
+        self.clear()
+        s.run('fill 9 100 2 9 110 14 stone', 'fill 2 100 2 2 110 14 stone')
+        s.run('summon arrow 5.5 106.5 8.5 {Motion:[2d,0d,0d]}')
+        self.expect('an ordinary arrow does not', 'if entity @e[type=arrow,nbt={inGround:1b}]')
+        s.run('kill @e[type=arrow]')
+
+        self.clear()
+        s.run('fill 7 100 6 7 106 10 tnt')
+        self.dispense('blazing_arrow', 4, 103, 8)
+        self.expect('a blazing arrow lights TNT', 'if entity @e[type=tnt]')
+        s.run('kill @e[type=tnt]')
+        self.clear()
+        s.run('fill 7 100 6 7 106 10 tnt')
+        self.dispense('bouncy_arrow', 4, 103, 8)
+        self.stays('and others do not', 'unless entity @e[type=tnt]')
+
+        self.clear()
+        self.dispense('straight_arrow', 4, 103, 12)
+        self.expect('a straight arrow is still in the air after 50 blocks', f'positioned 54 88 -8 if entity {arrow},dx=30,dy=40,dz=40,nbt={{NoGravity:1b}}]')
+        self.expect('but it does come down', f'if entity {arrow}]', f'unless entity {arrow},nbt={{NoGravity:1b}}]')
+
+        self.clear()
+        s.run('fill 9 100 5 40 104 11 stone', 'fill 10 100 6 39 103 10 water')
+        self.shoot('diving_arrow', 11.5, 103.5, 8.5, (2, 0.1, 0))
+        self.expect('a diving arrow gets far under water', f'positioned 25 100 6 if entity {arrow},dx=16,dy=4,dz=4]')
+        s.run(f'kill {arrow}]')
+        self.shoot('bouncy_arrow', 11.5, 103.5, 8.5, (2, 0.1, 0))
+        self.stays('and others do not', f'positioned 25 100 6 unless entity {arrow},dx=16,dy=4,dz=4]', seconds=2.5)
+
+        self.clear()
+        s.run('summon zombie 9.5 100 8.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Tags:["target"]}')
+        self.shoot('diving_arrow', 6.5, 101, 8.5, (2, 0, 0), potion='slowness')
+        self.expect('an arrow is used up when it hits someone', f'unless entity {arrow}]', 'unless entity @e[tag=target,nbt={Health:20.0f}]')
+        effects = 'ActiveEffects[0].Duration' if self.minecraft == '1.20.1' else 'active_effects[0].duration'
+        found = re.search(r'entity data: (\d+)', ''.join(s.run(f'data get entity @e[tag=target,limit=1] {effects}')))
+        # A potion of slowness lasts 1800 ticks.
+        self.report('with a potion on it, they get an eighth of the effect', bool(found) and 100 < int(found.group(1)) <= 225)
+
+        self.clear()
+        s.run('setblock 5 100 8 stone')
+        self.shoot('fetching_diving_bouncy_arrow', 5.5, 103.5, 8.5, (0, -0.2, 0), potion='poison', tag='kept')
+        self.expect('without an owner, a fetching arrow stays where it is', 'if entity @e[tag=kept,nbt={inGround:1b}]')
+        s.run('save-all flush')
+
+    def second_run(self):
+        self.expect('it is still there after a restart', 'if entity @e[tag=kept,nbt={inGround:1b}]')
+        self.expect('and still the same arrow', 'if entity @e[tag=kept,nbt={item:%s}]' % self.item('fetching_diving_bouncy_arrow', 'poison'))
+
+
+def complaints(log, work):
+    """Lines where something went wrong with the mod. Paths don't count: the project's own folder is named after it."""
+    lines = (line.replace(str(work.resolve()), '').replace(str(ROOT), '') for line in log)
+    return [line for line in lines if 'fletched' in line.lower() and TROUBLE.search(line)]
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('loader', choices=('fabric', 'forge', 'neoforge'))
+    parser.add_argument('minecraft')
+    parser.add_argument('--loader-version', help='default: the one in servers.json')
+    parser.add_argument('--work', default=str(ROOT / 'build' / 'smoke'))
+    args = parser.parse_args()
+    name = {'fabric': 'Fabric', 'forge': 'Forge', 'neoforge': 'NeoForge'}[args.loader]
+    target = next(t for t in json.loads((ROOT / 'targets.json').read_text()) if args.minecraft in t['minecraft'] and name in t['loaders'])
+    version = args.loader_version or json.loads((ROOT / 'scripts' / 'servers.json').read_text())[args.loader][args.minecraft]
+    jars = sorted((ROOT / 'dist').glob(f'fletched-{target["name"]}-*.jar'))
+    if len(jars) != 1:
+        raise SystemExit(f'expected one jar for {target["name"]} in dist/, found {len(jars)}')
+
+    work = pathlib.Path(args.work) / f'{args.loader}-{args.minecraft}{"-" + version if args.loader_version else ""}'
+    (work / 'mods').mkdir(parents=True, exist_ok=True)
+    java = java_home(target['java'])
+    print(f'{name} {args.minecraft} ({version}) with {jars[0].name}', flush=True)
+    command = install(args.loader, args.minecraft, version, work, java)
+
+    shutil.rmtree(work / 'world', ignore_errors=True)
+    for old in (work / 'mods').glob('*.jar'):
+        if old.name.startswith('fletched'):
+            old.unlink()
+    shutil.copy(jars[0], work / 'mods')
+    if args.loader == 'fabric':
+        download(f'https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/{version}/fabric-api-{version}.jar', work / 'mods' / f'fabric-api-{version}.jar')
+    # Running this script means agreeing to https://aka.ms/MinecraftEULA for the test server.
+    (work / 'eula.txt').write_text('eula=true\n')
+    (work / 'server.properties').write_text('\n'.join((
+        'level-type=minecraft\\:flat', 'generate-structures=false', 'spawn-monsters=false',
+        'online-mode=false', 'server-ip=127.0.0.1', f'server-port={free_port()}', 'view-distance=4', 'simulation-distance=4',
+        'pause-when-empty-seconds=-1', 'max-tick-time=-1', 'difficulty=normal', '')))
+
+    log, tests = [], None
+    for part in ('first_run', 'second_run'):
+        server = Server(command, work, java)
+        tests = tests or Tests(server, args.minecraft)
+        tests.server = server
+        try:
+            server.wait_for(r'Done \(', 240)
+            getattr(tests, part)()
+        except (TimeoutError, OSError) as error:
+            tests.report(f'{part}: {error}', False)
+            print('\n'.join(server.lines[-25:]))
+        finally:
+            server.stop()
+        log += server.lines
+    (work / 'smoke.log').write_text('\n'.join(log))
+    trouble = complaints(log, work)
+    tests.report('no complaints about the mod in the log', not trouble)
+    for line in trouble[:8]:
+        print('      ' + line[:220])
+    print(f'{name} {args.minecraft}: {tests.passed} passed, {len(tests.failed)} failed', flush=True)
+    sys.exit(1 if tests.failed else 0)
+
+
+if __name__ == '__main__':
+    main()

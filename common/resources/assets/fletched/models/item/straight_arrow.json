@@ -1,0 +1,16 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "fletched:item/shaft_plain",
+		"layer1": "fletched:item/tail_straight",
+		"layer2": "fletched:item/tip_plain"
+	},
+	"overrides": [
+		{
+			"predicate": {
+				"fletched:tipped": 1
+			},
+			"model": "fletched:item/tipped/straight_arrow"
+		}
+	]
+}
