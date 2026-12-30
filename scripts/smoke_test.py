@@ -225,7 +225,8 @@ class Tests:
         self.stays('and others do not', 'unless entity @e[type=tnt]')
 
         self.clear()
-        self.dispense('straight_arrow', 4, 103, 12)
+        # Dispensers don't aim precisely. From lower down, one arrow in a hundred or so hits the stone floor on the way.
+        self.dispense('straight_arrow', 4, 109, 12)
         self.expect('a straight arrow is still in the air after 50 blocks', f'positioned 54 88 -8 if entity {arrow},dx=30,dy=40,dz=40,nbt={{NoGravity:1b}}]')
         self.expect('but it does come down', f'if entity {arrow}]', f'unless entity {arrow},nbt={{NoGravity:1b}}]')
 
