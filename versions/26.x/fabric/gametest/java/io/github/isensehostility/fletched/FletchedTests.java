@@ -247,6 +247,26 @@ public class FletchedTests {
 		});
 	}
 
+	/** The furthest spot where a player touches an arrow is just too far away for an item. */
+	@GameTest
+	public void loadArrivesWithTheArrow(GameTestHelper test) {
+		floorAndWall(test);
+		ServerPlayer player = player(test, 4.5, 1, 1.5);
+		ItemStack stack = new ItemStack(fetching(Part.Tip.PLAIN).item());
+		FletchedArrow arrow = new FletchedArrow(test.getLevel(), player.getX(), player.getY(), player.getZ() + 1.5, stack);
+		arrow.setNoPhysics(true);
+		ItemEntity diamond = test.spawnItem(Items.DIAMOND, new Vec3(4.5, 1, 3));
+		test.getLevel().addFreshEntity(arrow);
+		Compat.ride(diamond, arrow);
+		arrow.playerTouch(player);
+		test.assertTrue(arrow.isRemoved(), "the arrow wasn't picked up");
+		test.onEachTick(player::doTick);
+		test.succeedWhen(() -> {
+			assertCount(test, player, Items.DIAMOND, 1);
+			player.discard();
+		});
+	}
+
 	@GameTest
 	public void torchForAPlayer(GameTestHelper test) {
 		floorAndWall(test);

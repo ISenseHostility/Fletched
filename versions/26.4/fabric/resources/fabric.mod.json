@@ -23,6 +23,9 @@
 			"io.github.isensehostility.fletched.client.FabricClientEntry"
 		]
 	},
+	"mixins": [
+		"fletched.mixins.json"
+	],
 	"depends": {
 		"fabricloader": ">=0.18.4",
 		"minecraft": ">=26.4- <26.5-",

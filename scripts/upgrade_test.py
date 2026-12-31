@@ -106,6 +106,7 @@ class World:
         self.load()
         x, commands = self.x, []
         commands += [f'fill {x} 99 0 {x + 31} 99 15 stone', f'fill {x} 104 0 {x + 31} 104 15 stone']
+        commands.append(f'setblock {x + 9} 100 1 fletching_table')
         commands += [f'setblock {self.chest(i)[0]} chest' for i in range(0, len(self.spots), 27)]
         for i, (_, thing) in enumerate(self.spots):
             chest, slot = self.chest(i)
@@ -125,6 +126,7 @@ class World:
         return [f'holds-{i}-' in text for i in range(len(conditions))]
 
     def check(self, when, stuck_potions=True):
+        self.tests.expect(f'{when}: the table still counts as one', f'if block {self.x + 9} 100 1 #fletched:fletching_tables')
         for group in GROUPS:
             mine = [(i, thing) for i, (name, thing) in enumerate(self.spots) if name == group]
             chests, stuck = [], []
@@ -226,7 +228,8 @@ def travel(loader, trip, folders, work):
                 server.stop()
             (place / f'{world}.log').write_text('\n'.join(server.lines))
             if not old:
-                trouble = complaints(server.lines, place)
+                # Forge and NeoForge have changed what they call a mod's data pack, and say this about every mod.
+                trouble = [line for line in complaints(server.lines, place) if not line.endswith('Missing data pack mod:fletched')]
                 tests.report(f'{step}: no complaints about the mod in the log', not trouble)
                 for line in trouble[:5]:
                     tests.say('      ' + line[:220])

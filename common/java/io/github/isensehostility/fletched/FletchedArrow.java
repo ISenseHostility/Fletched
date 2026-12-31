@@ -1,5 +1,6 @@
 package io.github.isensehostility.fletched;
 
+import java.util.List;
 import java.util.function.ObjIntConsumer;
 import java.util.function.ToIntFunction;
 
@@ -241,6 +242,18 @@ public final class FletchedArrow extends ModArrow {
 		// The player picks it up by touching it. If that didn't happen, they have no room for it.
 		if (distance < ARRIVED && ++this.waitTicks > 5) {
 			this.land();
+		}
+	}
+
+	@Override
+	public void playerTouch(Player player) {
+		List<Entity> things = List.copyOf(this.getPassengers());
+		super.playerTouch(player);
+		if (this.isRemoved()) {
+			// A player can reach an arrow from a bit further away than an item, so without this they could miss the rest.
+			for (Entity thing : things) {
+				thing.setPos(player.getX(), player.getY(), player.getZ());
+			}
 		}
 	}
 

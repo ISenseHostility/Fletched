@@ -36,6 +36,11 @@ final class FletchedArrowItem extends ArrowItem {
 	}
 
 	@Override
+	public void verifyComponentsAfterLoad(ItemStack stack) {
+		Compat.fixOldPotion(stack);
+	}
+
+	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
 		tooltip.addAll(this.kind.effects());
 		if (Compat.potionColor(stack) != Compat.NO_POTION) {

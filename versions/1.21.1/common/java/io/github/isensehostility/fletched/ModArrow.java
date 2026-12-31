@@ -18,6 +18,8 @@ import net.minecraft.world.level.Level;
 abstract class ModArrow extends AbstractArrow {
 	private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(ModArrow.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> POTION_COLOR = SynchedEntityData.defineId(ModArrow.class, EntityDataSerializers.INT);
+	/** Saved next to the item: the Minecraft version that wrote it. */
+	private static final String ITEM_VERSION = "ItemVersion";
 
 	protected ModArrow(EntityType<? extends ModArrow> type, Level level) {
 		super(type, level);
@@ -83,12 +85,19 @@ abstract class ModArrow extends AbstractArrow {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
+		tag.putInt(ITEM_VERSION, Compat.dataVersion());
 		this.save(tag::putInt);
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
+		CompoundTag item = tag.getCompound("item");
+		// 1.20.1 is the only one that wrote stacks with a "Count".
+		int version = item.contains("Count") ? OldPotion.DATA_VERSION : tag.getInt(ITEM_VERSION);
+		if (version != 0 && version < Compat.dataVersion()) {
+			Compat.readOldStack(item, version, this.registryAccess()).ifPresent(this::setPickupItemStack);
+		}
 		this.load(tag::getInt);
 	}
 }

@@ -1,11 +1,21 @@
 package io.github.isensehostility.fletched;
 
+import java.util.Optional;
+
+import com.mojang.serialization.Dynamic;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,6 +25,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
 /** The handful of calls that are spelled differently in this Minecraft version. */
@@ -68,6 +79,31 @@ public final class Compat {
 
 	static void copyPotion(ItemStack potion, ItemStack arrows) {
 		arrows.set(DataComponents.POTION_CONTENTS, potion(potion));
+	}
+
+	/** Puts the potion where it belongs on arrows from a world that comes from 1.20.1. Runs for every stack the game makes, so it has to be quick. */
+	public static void fixOldPotion(ItemStack arrows) {
+		CustomData data = arrows.get(DataComponents.CUSTOM_DATA);
+		if (data == null || arrows.has(DataComponents.POTION_CONTENTS) || ArrowKind.of(arrows.getItem()) == null) {
+			return;
+		}
+		CompoundTag tag = data.copyTag();
+		OldPotion.convert(new Dynamic<>(NbtOps.INSTANCE, tag)).flatMap(potion -> PotionContents.CODEC.parse(potion).result()).ifPresent(potion -> {
+			arrows.set(DataComponents.POTION_CONTENTS, potion);
+			OldPotion.KEYS.forEach(tag::remove);
+			CustomData.set(DataComponents.CUSTOM_DATA, arrows, tag);
+		});
+	}
+
+	/** Which Minecraft version this is, the way it's written in worlds. */
+	static int dataVersion() {
+		return SharedConstants.getCurrentVersion().dataVersion().version();
+	}
+
+	/** The game rewrites the items in a chest when a world moves to a newer version, but not those in entities from mods. */
+	static Optional<ItemStack> readOldStack(CompoundTag tag, int version, HolderLookup.Provider registries) {
+		Dynamic<Tag> stack = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, tag), version, dataVersion());
+		return ItemStack.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), stack.getValue()).result();
 	}
 
 	/** {@link #NO_POTION} for arrows that aren't tipped. */

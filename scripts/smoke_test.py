@@ -248,11 +248,27 @@ class Tests:
         # A potion of slowness lasts 1800 ticks.
         self.report('with a potion on it, they get an eighth of the effect', bool(found) and 100 < int(found.group(1)) <= 225)
 
+        if self.minecraft != '1.20.1':
+            self.old_potions()
+
         self.clear()
         s.run('setblock 5 100 8 stone')
         self.shoot('fetching_diving_bouncy_arrow', 5.5, 103.5, 8.5, (0, -0.2, 0), potion='poison', tag='kept')
         self.expect('without an owner, a fetching arrow stays where it is', 'if entity @e[tag=kept,nbt={inGround:1b}]')
         s.run('save-all flush')
+
+    def old_potions(self):
+        """In a world from 1.20.1, this is what the game leaves of an arrow with a potion. upgrade_test.py tries it with whole worlds."""
+        s = self.server
+        self.clear()
+        potion = '{potion:"minecraft:long_poison"}'
+        s.run('setblock 2 100 2 chest', 'item replace block 2 100 2 container.0 with fletched:torch_arrow[minecraft:custom_data={Potion:"minecraft:long_poison",Mine:1b}]')
+        self.expect('an arrow from an old chest has its potion back', 'if data block 2 100 2 Items[{Slot:0b,components:{"minecraft:potion_contents":%s}}]' % potion)
+        self.expect('and nothing else about it changes', 'if data block 2 100 2 Items[0].components."minecraft:custom_data".Mine',
+                    'unless data block 2 100 2 Items[0].components."minecraft:custom_data".Potion')
+        s.run('setblock 5 100 8 stone', f'summon {ARROW} 5.5 102.5 8.5 {{Motion:[0d,-0.5d,0d],Tags:["old"],'
+              'item:{id:"fletched:diving_arrow",Count:1b,tag:{Potion:"minecraft:long_poison"}}}')
+        self.expect('and so does one from an old block', 'if entity @e[tag=old,nbt={inGround:1b,item:{id:"fletched:diving_arrow",components:{"minecraft:potion_contents":%s}}}]' % potion)
 
     def second_run(self):
         self.expect('it is still there after a restart', 'if entity @e[tag=kept,nbt={inGround:1b}]')

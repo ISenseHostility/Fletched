@@ -3,6 +3,7 @@ package io.github.isensehostility.fletched;
 import java.util.function.ObjIntConsumer;
 import java.util.function.ToIntFunction;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -19,6 +20,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 abstract class ModArrow extends AbstractArrow {
 	private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(ModArrow.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> POTION_COLOR = SynchedEntityData.defineId(ModArrow.class, EntityDataSerializers.INT);
+	/** Saved next to the item: the Minecraft version that wrote it. */
+	private static final String ITEM_VERSION = "ItemVersion";
 
 	protected ModArrow(EntityType<? extends ModArrow> type, Level level) {
 		super(type, level);
@@ -84,12 +87,20 @@ abstract class ModArrow extends AbstractArrow {
 	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
+		output.putInt(ITEM_VERSION, Compat.dataVersion());
 		this.save(output::putInt);
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
+		input.read("item", CompoundTag.CODEC).ifPresent(item -> {
+			// 1.20.1 is the only one that wrote stacks with a "Count".
+			int version = item.contains("Count") ? OldPotion.DATA_VERSION : input.getIntOr(ITEM_VERSION, 0);
+			if (version != 0 && version < Compat.dataVersion()) {
+				Compat.readOldStack(item, version, this.registryAccess()).ifPresent(this::setPickupItemStack);
+			}
+		});
 		this.load(key -> input.getIntOr(key, 0));
 	}
 }
