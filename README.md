@@ -164,11 +164,14 @@ That builds every jar into `dist/` and runs the game tests. The first time takes
 | [`versions/<line>/`](versions) | What only that line needs, and a project for each loader |
 | [`targets.json`](targets.json) | Every jar, and what it runs on |
 | [`art/`](art) | Draws the textures and writes the models, names and tags |
-| [`scripts/`](scripts) | The server test and the upload to CurseForge |
+| [`scripts/`](scripts) | The tests with a real server and the real game, and the upload to CurseForge |
+| [`releases.json`](releases.json) | What was uploaded to CurseForge |
 | [`branding/`](branding) | Banner, icon, headers and badges, drawn in code |
 | [`docs/curseforge.html`](docs/curseforge.html) | The description on CurseForge |
 
 **Testing:** `python3 scripts/smoke_test.py fabric 26.4.1` starts a real server with the finished jar and shoots arrows on it from the console. The [Build](.github/workflows/build.yml) workflow does that for every version and loader.
+
+Two more tests are for your own computer. `python3 scripts/client_test.py fabric 26.4.1` plays the real game with the mouse and the keyboard, on Linux with Xvfb, xdotool, ImageMagick and Pillow. `python3 scripts/upgrade_test.py` opens worlds from the last release with the new jars, on the same Minecraft version and on newer ones.
 
 **Releasing:** raise `mod_version` in `gradle.properties`, add what's new to `CHANGELOG.md`, and run [Publish to CurseForge](.github/workflows/publish.yml) from the Actions tab. It tests everything first, then uploads all jars. Tick "Only show what would be uploaded" to try it. Under Settings > Secrets and variables > Actions it needs:
 
