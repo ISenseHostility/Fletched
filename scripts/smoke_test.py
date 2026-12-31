@@ -22,6 +22,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FABRIC_LOADER, FABRIC_INSTALLER = '0.20.1', '2.0.1'
+NAMES = {'fabric': 'Fabric', 'forge': 'Forge', 'neoforge': 'NeoForge'}
 ARROW = 'fletched:arrow'
 # Ours to worry about if one of these shows up next to the mod's name.
 TROUBLE = re.compile(r'ERROR|WARN|Exception|Couldn.t|Failed|Unknown', re.I)
@@ -270,39 +271,63 @@ def free_port():
         return s.getsockname()[1]
 
 
+def find_target(loader, minecraft):
+    """The jar for this pair, as listed in targets.json."""
+    return next(t for t in json.loads((ROOT / 'targets.json').read_text()) if minecraft in t['minecraft'] and NAMES[loader] in t['loaders'])
+
+
+def loader_version(loader, minecraft):
+    return json.loads((ROOT / 'scripts' / 'servers.json').read_text())[loader][minecraft]
+
+
+def find_jar(target, folder=ROOT / 'dist'):
+    jars = sorted(pathlib.Path(folder).glob(f'fletched-{target["name"]}-*.jar'))
+    if len(jars) != 1:
+        raise SystemExit(f'expected one jar for {target["name"]} in {folder}, found {len(jars)}')
+    return jars[0]
+
+
+def put_mods(folder, loader, version, jar):
+    """Leaves only this jar in the mods folder, and what it needs."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob('*.jar'):
+        if old.name.startswith('fletched'):
+            old.unlink()
+    shutil.copy(jar, folder)
+    if loader == 'fabric':
+        download(f'https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/{version}/fabric-api-{version}.jar', folder / f'fabric-api-{version}.jar')
+
+
+def prepare(loader, minecraft, version, work, jar, port, world='world'):
+    """Gets a server ready with this jar. Returns the command that starts it, and its Java."""
+    work.mkdir(parents=True, exist_ok=True)
+    java = java_home(find_target(loader, minecraft)['java'])
+    command = install(loader, minecraft, version, work, java)
+    put_mods(work / 'mods', loader, version, jar)
+    # Running this script means agreeing to https://aka.ms/MinecraftEULA for the test server.
+    (work / 'eula.txt').write_text('eula=true\n')
+    (work / 'server.properties').write_text('\n'.join((
+        f'level-name={world}', 'level-type=minecraft\\:flat', 'generate-structures=false', 'spawn-monsters=false', 'spawn-protection=0',
+        'online-mode=false', 'enforce-secure-profile=false', 'white-list=false', 'server-ip=127.0.0.1', f'server-port={port}',
+        'view-distance=4', 'simulation-distance=4', 'pause-when-empty-seconds=-1', 'max-tick-time=-1', 'difficulty=normal', '')))
+    return command, java
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('loader', choices=('fabric', 'forge', 'neoforge'))
+    parser.add_argument('loader', choices=NAMES)
     parser.add_argument('minecraft')
     parser.add_argument('--loader-version', help='default: the one in servers.json')
     parser.add_argument('--work', default=str(ROOT / 'build' / 'smoke'))
     args = parser.parse_args()
-    name = {'fabric': 'Fabric', 'forge': 'Forge', 'neoforge': 'NeoForge'}[args.loader]
-    target = next(t for t in json.loads((ROOT / 'targets.json').read_text()) if args.minecraft in t['minecraft'] and name in t['loaders'])
-    version = args.loader_version or json.loads((ROOT / 'scripts' / 'servers.json').read_text())[args.loader][args.minecraft]
-    jars = sorted((ROOT / 'dist').glob(f'fletched-{target["name"]}-*.jar'))
-    if len(jars) != 1:
-        raise SystemExit(f'expected one jar for {target["name"]} in dist/, found {len(jars)}')
+    name = NAMES[args.loader]
+    version = args.loader_version or loader_version(args.loader, args.minecraft)
+    jar = find_jar(find_target(args.loader, args.minecraft))
 
     work = pathlib.Path(args.work) / f'{args.loader}-{args.minecraft}{"-" + version if args.loader_version else ""}'
-    (work / 'mods').mkdir(parents=True, exist_ok=True)
-    java = java_home(target['java'])
-    print(f'{name} {args.minecraft} ({version}) with {jars[0].name}', flush=True)
-    command = install(args.loader, args.minecraft, version, work, java)
-
+    print(f'{name} {args.minecraft} ({version}) with {jar.name}', flush=True)
+    command, java = prepare(args.loader, args.minecraft, version, work, jar, free_port())
     shutil.rmtree(work / 'world', ignore_errors=True)
-    for old in (work / 'mods').glob('*.jar'):
-        if old.name.startswith('fletched'):
-            old.unlink()
-    shutil.copy(jars[0], work / 'mods')
-    if args.loader == 'fabric':
-        download(f'https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/{version}/fabric-api-{version}.jar', work / 'mods' / f'fabric-api-{version}.jar')
-    # Running this script means agreeing to https://aka.ms/MinecraftEULA for the test server.
-    (work / 'eula.txt').write_text('eula=true\n')
-    (work / 'server.properties').write_text('\n'.join((
-        'level-type=minecraft\\:flat', 'generate-structures=false', 'spawn-monsters=false',
-        'online-mode=false', 'server-ip=127.0.0.1', f'server-port={free_port()}', 'view-distance=4', 'simulation-distance=4',
-        'pause-when-empty-seconds=-1', 'max-tick-time=-1', 'difficulty=normal', '')))
 
     log, tests = [], None
     for part in ('first_run', 'second_run'):
