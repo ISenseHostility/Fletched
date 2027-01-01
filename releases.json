@@ -1,9 +1,21 @@
 {
 	"1.1.0": {
-		"status": "publishing",
+		"status": "published",
 		"commit": "0c250bb",
 		"runs": [53110821384],
-		"files": {}
+		"files": {
+			"fabric-1.20.1": 10791806,
+			"forge-1.20.1": 10791809,
+			"fabric-1.21.1": 10791810,
+			"forge-1.21.1": 10791811,
+			"neoforge-1.21.1": 10791812,
+			"fabric-26.1": 10791813,
+			"forge-26.1": 10791814,
+			"neoforge-26.1": 10791815,
+			"fabric-26.4": 10791816,
+			"forge-26.4": 10791817,
+			"neoforge-26.4": 10791818
+		}
 	},
 	"1.0.1": {
 		"status": "published",
