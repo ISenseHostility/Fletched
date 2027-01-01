@@ -273,6 +273,9 @@ class Play:
         found = re.search(rf'Found (\d+) matching item', ''.join(self.server.run(f'clear {PLAYER} {item} 0')))
         return int(found.group(1)) if found else 0
 
+    def earned(self, advancement):
+        return self.server.check(f'if entity @a[advancements={{fletched:adventure/{advancement}=true}}]')
+
     def give(self, *items, first=0):
         """Fills the inventory with exactly these. The first nine are at the bottom of the screen."""
         self.server.run(f'clear {PLAYER}', *(
@@ -352,9 +355,12 @@ class Play:
         game.tool('mousemove', WIDTH // 2, HEIGHT // 2)
 
         torch, fetching = 'fletched:straight_torch_arrow', 'fletched:fetching_arrow'
+        s.run(f'advancement revoke {PLAYER} everything')
         self.craft(['phantom_membrane', 'stick', 'coal', self.potion('potion', 'poison')], torch, 8, look=True)
         self.report('with the potion on all of them', self.count(torch, 'poison') == 8)
         self.report('and the bottle comes back', self.count('glass_bottle') == 1)
+        self.expect('it earns an advancement', lambda: self.earned('make_arrow'))
+        self.report('but not the one for every arrow', not self.earned('make_every_arrow'))
         self.close()
         self.craft(['string 2', 'stick 2', 'flint 2'], fetching, 16)
         self.close()
@@ -385,6 +391,12 @@ class Play:
         s.run('kill @e[type=fletched:arrow]')
 
         self.give(*(self.potion(name, 'poison') for name in names[:9]), *names)
+        self.expect('every arrow there is earns the other advancement', lambda: self.earned('make_every_arrow'))
+        if self.open(lambda: game.key('l'), 'the advancements open', width=252, height=140):
+            time.sleep(0.5)
+            game.shot('advancements')
+            game.key('Escape')
+            time.sleep(0.5)
         if self.open(lambda: game.key('e'), 'the inventory opens'):
             game.point(*self.hotbar(4))
             time.sleep(0.5)

@@ -1,6 +1,8 @@
 package io.github.isensehostility.fletched;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.ObjIntConsumer;
 import java.util.function.ToIntFunction;
 
@@ -37,6 +39,8 @@ public final class FletchedArrow extends ModArrow {
 	/** How far around the spot it hits a fetching arrow picks things up. */
 	private static final double FETCH_REACH = 2.5;
 	private static final double ARRIVED = 1.5;
+	/** Ticks, set again on every tick of the way back. Enough to keep other players' hands off. */
+	private static final int HOLD = 3;
 
 	private int bounces;
 	private int straightTicks;
@@ -45,6 +49,8 @@ public final class FletchedArrow extends ModArrow {
 	private boolean fetched;
 	private int homeTicks;
 	private int waitTicks;
+	/** The items it's bringing back. Nobody can pick them up until it arrives. */
+	private final Set<ItemEntity> held = new HashSet<>();
 	/** Set while it hits something it will come back from, so that the game doesn't remove it. */
 	private boolean surviveHit;
 	private Vec3 bouncedTo;
@@ -180,15 +186,21 @@ public final class FletchedArrow extends ModArrow {
 
 	/** Leaves a torch on the block it hit, if there's room for one. */
 	private boolean becomeTorch(Level level, BlockHitResult hit) {
+		Entity owner = this.getOwner();
+		if (owner == null ? this.hasOwner() : owner.level() != level) {
+			// Whoever shot it left, so there's no telling anymore whether they may build here.
+			return false;
+		}
 		BlockPos pos = hit.getBlockPos().relative(hit.getDirection());
 		if (!level.getFluidState(pos).isEmpty()) {
 			return false;
 		}
 		boolean placed;
-		if (this.getOwner() instanceof Player player) {
+		if (owner instanceof Player player) {
 			// As if they placed it by hand, so that spawn protection and claims get a say in it.
 			ItemStack torch = new ItemStack(Items.TORCH);
-			placed = level.mayInteract(player, pos) && torch.useOn(new TorchContext(level, player, torch, hit)).consumesAction();
+			placed = level.mayInteract(player, pos) && Fletched.mayUse(player, torch, hit)
+				&& torch.useOn(new TorchContext(level, player, torch, hit)).consumesAction();
 		} else {
 			BlockState torch = switch (hit.getDirection()) {
 				case UP -> Blocks.TORCH.defaultBlockState();
@@ -220,6 +232,7 @@ public final class FletchedArrow extends ModArrow {
 		for (Entity thing : this.level().getEntities(this, AABB.ofSize(spot, reach, reach, reach), FletchedArrow::isLoot)) {
 			Compat.ride(thing, this);
 		}
+		this.holdItems();
 		this.setNoGravity(false);
 		this.setNoPhysics(true);
 		this.playSound(SoundEvents.FISHING_BOBBER_RETRIEVE, 1.0F, 1.0F);
@@ -229,12 +242,30 @@ public final class FletchedArrow extends ModArrow {
 		return (entity instanceof ItemEntity || entity instanceof ExperienceOrb) && entity.isAlive() && !entity.isPassenger();
 	}
 
+	/** Everyone the arrow passes touches what it carries. Items that can't be picked up yet for another reason keep their own delay. */
+	private void holdItems() {
+		for (Entity thing : this.getPassengers()) {
+			if (thing instanceof ItemEntity item && (this.held.contains(item) || !item.hasPickUpDelay())) {
+				this.held.add(item);
+				item.setPickUpDelay(HOLD);
+			}
+		}
+	}
+
+	private void releaseItems() {
+		this.held.forEach(ItemEntity::setNoPickUpDelay);
+		this.held.clear();
+	}
+
 	/** Runs on both sides, so that it looks smooth. */
 	private void flyHome() {
 		Entity owner = this.getOwner();
 		if (!this.canGoTo(owner)) {
 			this.land();
 			return;
+		}
+		if (!this.level().isClientSide()) {
+			this.holdItems();
 		}
 		Vec3 way = new Vec3(owner.getX(), owner.getY(0.6), owner.getZ()).subtract(this.position());
 		double distance = way.length();
@@ -247,9 +278,15 @@ public final class FletchedArrow extends ModArrow {
 
 	@Override
 	public void playerTouch(Player player) {
+		Entity owner = this.getOwner();
+		if (this.isNoPhysics() && owner != null && owner != player) {
+			// It only flies past them.
+			return;
+		}
 		List<Entity> things = List.copyOf(this.getPassengers());
 		super.playerTouch(player);
 		if (this.isRemoved()) {
+			this.releaseItems();
 			// A player can reach an arrow from a bit further away than an item, so without this they could miss the rest.
 			for (Entity thing : things) {
 				thing.setPos(player.getX(), player.getY(), player.getZ());
@@ -261,6 +298,7 @@ public final class FletchedArrow extends ModArrow {
 		if (this.level().isClientSide()) {
 			return;
 		}
+		this.releaseItems();
 		if (this.pickup != Pickup.ALLOWED) {
 			this.discard();
 			return;

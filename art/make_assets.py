@@ -396,6 +396,21 @@ def gui():
     return image
 
 
+def advancement(name, parent, icon, frame, criteria):
+    """Something to do on the Adventure tab. Each criterion is a list of items, and you need to have had one of them."""
+    write(DATA / f'fletched/advancement/adventure/{name}.json', {
+        'parent': parent,
+        'display': {
+            # 1.20.1 looks for "item", and newer versions look for "id".
+            'icon': {'item': f'fletched:{icon}', 'id': f'fletched:{icon}'},
+            'title': {'translate': f'advancements.fletched.{name}.title'},
+            'description': {'translate': f'advancements.fletched.{name}.description'},
+            'frame': frame,
+        },
+        'criteria': {key: {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': items}]}} for key, items in criteria.items()},
+    })
+
+
 def main():
     for name, image in item_layers().items():
         save(image, f'item/{name}')
@@ -435,7 +450,14 @@ def main():
             'on_false': {'type': 'minecraft:model', 'model': f'fletched:item/{name}'},
         }})
 
+    advancement('make_arrow', 'minecraft:adventure/root', 'straight_torch_arrow', 'task', {'arrow': names})
+    advancement('make_every_arrow', 'fletched:adventure/make_arrow', 'fetching_diving_bouncy_arrow', 'goal', {name.split(':')[1]: [name] for name in names})
+
     texts.update({
+        'advancements.fletched.make_arrow.title': 'Tail, Shaft, Tip',
+        'advancements.fletched.make_arrow.description': 'Put together an arrow at a fletching table that does a job for you',
+        'advancements.fletched.make_every_arrow.title': 'Every Job There Is',
+        'advancements.fletched.make_every_arrow.description': f'Make all {len(names)} special arrows at a fletching table',
         'entity.fletched.arrow': 'Arrow',
         'fletched.effect.torch': 'Becomes a torch where it lands',
         'fletched.effect.bouncy': 'Bounces off walls',

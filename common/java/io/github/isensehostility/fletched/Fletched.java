@@ -2,6 +2,7 @@ package io.github.isensehostility.fletched;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BiPredicate;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -16,9 +17,11 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 /** Everything the mod adds to the game. Each loader calls the register methods when its registries are open. */
 public final class Fletched {
@@ -31,6 +34,8 @@ public final class Fletched {
 	public static final Map<ArrowKind, Item> arrowItems = new LinkedHashMap<>();
 	public static EntityType<FletchedArrow> arrowEntity;
 	public static MenuType<FletchingMenu> menu;
+	/** Whether other mods let a player use what's in their main hand on a block. Only for loaders that don't ask them when a block is placed. */
+	public static BiPredicate<Player, BlockHitResult> clickRule = (player, hit) -> true;
 
 	private Fletched() {
 	}
@@ -62,6 +67,20 @@ public final class Fletched {
 
 	public static void fillCreativeTab(Consumer<Item> tab) {
 		arrowItems.values().forEach(tab);
+	}
+
+	/** Asks the rule above as if they held this item, and sneaked, because then it's about the item and not about the block. */
+	static boolean mayUse(Player player, ItemStack item, BlockHitResult hit) {
+		ItemStack held = player.getMainHandItem();
+		boolean sneaking = player.isShiftKeyDown();
+		player.setItemInHand(InteractionHand.MAIN_HAND, item.copy());
+		player.setShiftKeyDown(true);
+		try {
+			return clickRule.test(player, hit);
+		} finally {
+			player.setShiftKeyDown(sneaking);
+			player.setItemInHand(InteractionHand.MAIN_HAND, held);
+		}
 	}
 
 	static boolean isTable(BlockState state) {

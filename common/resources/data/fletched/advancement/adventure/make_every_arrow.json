@@ -1,0 +1,330 @@
+{
+	"parent": "fletched:adventure/make_arrow",
+	"display": {
+		"icon": {
+			"item": "fletched:fetching_diving_bouncy_arrow",
+			"id": "fletched:fetching_diving_bouncy_arrow"
+		},
+		"title": {
+			"translate": "advancements.fletched.make_every_arrow.title"
+		},
+		"description": {
+			"translate": "advancements.fletched.make_every_arrow.description"
+		},
+		"frame": "goal"
+	},
+	"criteria": {
+		"straight_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_arrow"
+						]
+					}
+				]
+			}
+		},
+		"blazing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:blazing_arrow"
+						]
+					}
+				]
+			}
+		},
+		"straight_blazing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_blazing_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_blazing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_blazing_arrow"
+						]
+					}
+				]
+			}
+		},
+		"diving_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:diving_arrow"
+						]
+					}
+				]
+			}
+		},
+		"straight_diving_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_diving_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_diving_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_diving_arrow"
+						]
+					}
+				]
+			}
+		},
+		"torch_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:torch_arrow"
+						]
+					}
+				]
+			}
+		},
+		"straight_torch_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_torch_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_torch_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_torch_arrow"
+						]
+					}
+				]
+			}
+		},
+		"blazing_torch_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:blazing_torch_arrow"
+						]
+					}
+				]
+			}
+		},
+		"straight_blazing_torch_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_blazing_torch_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_blazing_torch_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_blazing_torch_arrow"
+						]
+					}
+				]
+			}
+		},
+		"diving_torch_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:diving_torch_arrow"
+						]
+					}
+				]
+			}
+		},
+		"straight_diving_torch_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_diving_torch_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_diving_torch_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_diving_torch_arrow"
+						]
+					}
+				]
+			}
+		},
+		"bouncy_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:bouncy_arrow"
+						]
+					}
+				]
+			}
+		},
+		"straight_bouncy_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_bouncy_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_bouncy_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_bouncy_arrow"
+						]
+					}
+				]
+			}
+		},
+		"blazing_bouncy_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:blazing_bouncy_arrow"
+						]
+					}
+				]
+			}
+		},
+		"straight_blazing_bouncy_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_blazing_bouncy_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_blazing_bouncy_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_blazing_bouncy_arrow"
+						]
+					}
+				]
+			}
+		},
+		"diving_bouncy_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:diving_bouncy_arrow"
+						]
+					}
+				]
+			}
+		},
+		"straight_diving_bouncy_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_diving_bouncy_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_diving_bouncy_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_diving_bouncy_arrow"
+						]
+					}
+				]
+			}
+		}
+	}
+}

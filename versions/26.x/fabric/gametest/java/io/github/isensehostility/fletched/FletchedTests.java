@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,6 +17,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -263,6 +265,83 @@ public class FletchedTests {
 		test.onEachTick(player::doTick);
 		test.succeedWhen(() -> {
 			assertCount(test, player, Items.DIAMOND, 1);
+			player.discard();
+		});
+	}
+
+	/** An arrow on its way to someone, with a diamond on its back. */
+	private static FletchedArrow onItsWay(GameTestHelper test, ServerPlayer owner, double x, double y, double z) {
+		Vec3 spot = test.absoluteVec(new Vec3(x, y, z));
+		FletchedArrow arrow = new FletchedArrow(test.getLevel(), spot.x, spot.y, spot.z, new ItemStack(fetching(Part.Tip.PLAIN).item()));
+		arrow.setOwner(owner);
+		arrow.pickup = AbstractArrow.Pickup.ALLOWED;
+		arrow.setNoPhysics(true);
+		ItemEntity diamond = test.spawnItem(Items.DIAMOND, new Vec3(x, y, z));
+		diamond.setNoPickUpDelay();
+		test.getLevel().addFreshEntity(arrow);
+		Compat.ride(diamond, arrow);
+		return arrow;
+	}
+
+	@GameTest
+	public void othersCantTakeWhatComesBack(GameTestHelper test) {
+		floorAndWall(test);
+		ServerPlayer owner = player(test, 4.5, 1, 0.5);
+		ServerPlayer bystander = player(test, 4.5, 1, 3.5);
+		onItsWay(test, owner, 4.5, 1.5, 6);
+		test.onEachTick(bystander::doTick);
+		test.onEachTick(owner::doTick);
+		test.succeedWhen(() -> {
+			assertCount(test, owner, Items.DIAMOND, 1);
+			assertCount(test, owner, fetching(Part.Tip.PLAIN).item(), 1);
+			owner.discard();
+			bystander.discard();
+		});
+	}
+
+	@GameTest
+	public void dropsEverythingWhenTheOwnerLeaves(GameTestHelper test) {
+		floorAndWall(test);
+		ServerPlayer owner = player(test, 4.5, 1, 0.5);
+		FletchedArrow arrow = onItsWay(test, owner, 4.5, 1.5, 6);
+		owner.discard();
+		ServerPlayer finder = player(test, 4.5, 1, 5.5);
+		test.onEachTick(finder::doTick);
+		test.succeedWhen(() -> {
+			assertCount(test, finder, Items.DIAMOND, 1);
+			assertCount(test, finder, fetching(Part.Tip.PLAIN).item(), 1);
+			test.assertTrue(arrow.isRemoved(), "there is another arrow");
+			finder.discard();
+		});
+	}
+
+	/** Otherwise, leaving at the right moment would get around spawn protection and claims. */
+	@GameTest
+	public void noTorchWhenTheOwnerLeaves(GameTestHelper test) {
+		floorAndWall(test);
+		ServerPlayer player = player(test, 4.5, 1, 0.5);
+		FletchedArrow arrow = shoot(test, player, new ArrowKind(Part.Tip.TORCH, Part.Shaft.PLAIN, Part.Tail.PLAIN), new Vec3(4.5, 3.5, 7));
+		player.discard();
+		test.succeedWhen(() -> {
+			test.assertTrue(arrow.isStuck(), "the arrow didn't land yet");
+			test.assertBlockNotPresent(Blocks.WALL_TORCH, new BlockPos(4, 3, 6));
+		});
+	}
+
+	/** Mods that protect land turn down the click, and that's all they do. */
+	@GameTest
+	public void noTorchInAClaim(GameTestHelper test) {
+		floorAndWall(test);
+		ServerPlayer player = player(test, 4.5, 1, 0.5);
+		ItemStack bow = new ItemStack(Items.BOW);
+		player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+		UseBlockCallback.EVENT.register((someone, level, hand, hit) ->
+			someone == player && someone.getItemInHand(hand).is(Items.TORCH) ? InteractionResult.FAIL : InteractionResult.PASS);
+		FletchedArrow arrow = shoot(test, player, new ArrowKind(Part.Tip.TORCH, Part.Shaft.PLAIN, Part.Tail.PLAIN), new Vec3(4.5, 3.5, 7));
+		test.succeedWhen(() -> {
+			test.assertTrue(arrow.isStuck(), "the arrow didn't land yet");
+			test.assertBlockNotPresent(Blocks.WALL_TORCH, new BlockPos(4, 3, 6));
+			test.assertTrue(player.getMainHandItem() == bow && !player.isShiftKeyDown(), "the player isn't the same as before");
 			player.discard();
 		});
 	}

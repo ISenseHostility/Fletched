@@ -55,6 +55,11 @@ abstract class ModArrow extends AbstractArrow {
 		return this.getPickupItemStackOrigin();
 	}
 
+	/** Whether someone shot it, even if they aren't around anymore. */
+	protected final boolean hasOwner() {
+		return this.owner != null;
+	}
+
 	protected final boolean isStuck() {
 		return this.isInGround();
 	}

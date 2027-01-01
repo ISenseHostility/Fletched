@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -19,6 +20,9 @@ abstract class ModArrow extends AbstractArrow {
 	private static final EntityDataAccessor<Integer> POTION_COLOR = SynchedEntityData.defineId(ModArrow.class, EntityDataSerializers.INT);
 
 	private ItemStack ammo = ItemStack.EMPTY;
+
+	/** The game keeps this to itself. No value here, because the game's constructor sets the owner before this would run. */
+	private boolean owned;
 
 	protected ModArrow(EntityType<? extends ModArrow> type, Level level) {
 		super(type, level);
@@ -50,6 +54,17 @@ abstract class ModArrow extends AbstractArrow {
 
 	protected final ItemStack ammo() {
 		return this.ammo;
+	}
+
+	/** Whether someone shot it, even if they aren't around anymore. */
+	protected final boolean hasOwner() {
+		return this.owned;
+	}
+
+	@Override
+	public void setOwner(Entity owner) {
+		super.setOwner(owner);
+		this.owned |= owner != null;
 	}
 
 	protected final boolean isStuck() {
@@ -85,6 +100,7 @@ abstract class ModArrow extends AbstractArrow {
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
+		this.owned = tag.hasUUID("Owner");
 		this.setAmmo(ItemStack.of(tag.getCompound("item")));
 		this.load(tag::getInt);
 	}
