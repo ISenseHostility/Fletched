@@ -65,15 +65,15 @@ Use a fletching table and nothing happens. **Fletched** makes it work: swap the 
 3. Add a **potion** if you like. You get the bottle back.
 4. Take your **eight arrows**. Shift-click makes as many as you have parts for.
 
-They work in every bow, crossbow and dispenser, with all the enchantments you're used to.
+They work in every bow, crossbow and dispenser, with all the enchantments you're used to. Two advancements on the Adventure tab keep track: one for your first arrow, and one for making all 26.
 
 <a name="good-to-know"></a>
 <img src="branding/headers/good-to-know.gif" alt="Good to know" width="100%">
 
 - **Torches need a place to go.** Under water, on a ceiling or on a block that can't hold a torch, the arrow just sticks, and you can pick it up again.
-- **Torches follow the rules.** They're placed as if you did it by hand, so not in adventure mode or under spawn protection.
+- **Torches follow the rules.** They're placed as if you did it by hand, so not in adventure mode, under spawn protection or in land that others have claimed. If you leave before the arrow lands, it stays an arrow.
 - **The torch is the end of the arrow.** A Fetching Torch Arrow only comes back when it couldn't leave its torch.
-- **Items ride on the arrow.** A fetching arrow never has your things in its pocket, so nothing gets lost. If your inventory is full, they drop at your feet.
+- **Items ride on the arrow.** A fetching arrow never has your things in its pocket, so nothing gets lost. If your inventory is full, they drop at your feet. Other players can't take the arrow or its items while it flies back to you.
 - **A fetching arrow comes back to players.** From a dispenser, or when you're in another dimension, it stays where it lands.
 - **A potion lasts an eighth as long** on an arrow, just like on the tipped arrows you know. With only ordinary parts you get exactly those.
 - **Infinity** works on ordinary arrows only, as it does with tipped and spectral ones.

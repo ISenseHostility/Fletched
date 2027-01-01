@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+Two advancements, and fixes for servers.
+
+- Two advancements on the Adventure tab: one for your first arrow from the fletching table, and one for making all 26.
+- Fixed: other players could grab a fetching arrow and the items on it while it was on its way back to you. Now it flies past them.
+- Fixed: on Fabric, torch arrows could place torches in land that someone else had claimed with Flan or Get Off My Lawn ReServed.
+- Fixed: a torch arrow could still place its torch in protected land if you left the game or the dimension before it landed. Now it stays an arrow.
+
 ## 1.0.1
 
 Fixes for fetching arrows, and for worlds that move from Minecraft 1.20.1 to a newer version.
