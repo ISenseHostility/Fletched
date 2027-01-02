@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
-/** One way to put an arrow together. There are 27, and the most ordinary one is the game's own arrow. */
+/** One way to put an arrow together. There are 36, and the most ordinary one is the game's own arrow. */
 public record ArrowKind(Part.Tip tip, Part.Shaft shaft, Part.Tail tail) {
 	public static final List<ArrowKind> ALL;
 	public static final ArrowKind PLAIN;

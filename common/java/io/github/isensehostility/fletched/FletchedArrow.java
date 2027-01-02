@@ -17,11 +17,14 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BoneMealItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -116,7 +119,7 @@ public final class FletchedArrow extends ModArrow {
 		if (kind.tip() == Part.Tip.BOUNCY && this.bounces < MAX_BOUNCES && this.getDeltaMovement().length() > MIN_BOUNCE_SPEED) {
 			state.onProjectileHit(level, state, hit, this);
 			this.bounce(hit);
-		} else if (kind.tip() == Part.Tip.TORCH && !this.fetched && !level.isClientSide() && this.becomeTorch(level, hit)) {
+		} else if (!this.fetched && !level.isClientSide() && this.useTip(level, hit)) {
 			state.onProjectileHit(level, state, hit, this);
 			this.discard();
 		} else if (this.willFetch()) {
@@ -184,23 +187,36 @@ public final class FletchedArrow extends ModArrow {
 		this.playSound(SoundEvents.SLIME_JUMP_SMALL, 1.0F, 1.2F + this.bounces * 0.1F);
 	}
 
-	/** Leaves a torch on the block it hit, if there's room for one. */
-	private boolean becomeTorch(Level level, BlockHitResult hit) {
+	/** Whether the tip did something with the block it hit. That uses up the arrow. */
+	private boolean useTip(Level level, BlockHitResult hit) {
+		Part.Tip tip = this.kind().tip();
+		if (tip != Part.Tip.TORCH && tip != Part.Tip.GROWING) {
+			return false;
+		}
 		Entity owner = this.getOwner();
 		if (owner == null ? this.hasOwner() : owner.level() != level) {
 			// Whoever shot it left, so there's no telling anymore whether they may build here.
 			return false;
 		}
+		return tip == Part.Tip.TORCH ? becomeTorch(level, hit, owner) : grow(level, hit, owner);
+	}
+
+	/** As if they used the item on a block by hand, so that spawn protection and claims get a say in it. */
+	private static boolean useByHand(Level level, Player player, Item item, BlockHitResult hit, BlockPos changed) {
+		ItemStack stack = new ItemStack(item);
+		return level.mayInteract(player, changed) && Fletched.mayUse(player, stack, hit)
+			&& stack.useOn(new AimedContext(level, player, stack, hit)).consumesAction();
+	}
+
+	/** Leaves a torch on the block it hit, if there's room for one. */
+	private static boolean becomeTorch(Level level, BlockHitResult hit, Entity owner) {
 		BlockPos pos = hit.getBlockPos().relative(hit.getDirection());
 		if (!level.getFluidState(pos).isEmpty()) {
 			return false;
 		}
 		boolean placed;
 		if (owner instanceof Player player) {
-			// As if they placed it by hand, so that spawn protection and claims get a say in it.
-			ItemStack torch = new ItemStack(Items.TORCH);
-			placed = level.mayInteract(player, pos) && Fletched.mayUse(player, torch, hit)
-				&& torch.useOn(new TorchContext(level, player, torch, hit)).consumesAction();
+			placed = useByHand(level, player, Items.TORCH, hit, pos);
 		} else {
 			BlockState torch = switch (hit.getDirection()) {
 				case UP -> Blocks.TORCH.defaultBlockState();
@@ -213,6 +229,35 @@ public final class FletchedArrow extends ModArrow {
 			level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.6F, 1.0F);
 		}
 		return placed;
+	}
+
+	/** Does what bone meal does, to the plant it landed in or else to the block it hit. */
+	private static boolean grow(Level level, BlockHitResult hit, Entity owner) {
+		// Arrows fly through crops and saplings, and hit what those stand on.
+		BlockPos front = hit.getBlockPos().relative(hit.getDirection());
+		if (level.getBlockState(front).getBlock() instanceof BonemealableBlock
+			&& growAt(level, new BlockHitResult(hit.getLocation(), hit.getDirection(), front, false), owner)) {
+			return true;
+		}
+		return growAt(level, hit, owner);
+	}
+
+	private static boolean growAt(Level level, BlockHitResult hit, Entity owner) {
+		BlockPos pos = hit.getBlockPos();
+		if (owner instanceof Player player) {
+			return useByHand(level, player, Items.BONE_MEAL, hit, pos);
+		}
+		ItemStack meal = new ItemStack(Items.BONE_MEAL);
+		BlockPos front = pos.relative(hit.getDirection());
+		BlockPos grown = BoneMealItem.growCrop(meal, level, pos) ? pos
+			: level.getBlockState(pos).isFaceSturdy(level, pos, hit.getDirection()) && BoneMealItem.growWaterPlant(meal, level, front, hit.getDirection()) ? front
+			: null;
+		if (grown == null) {
+			return false;
+		}
+		// The sound and the green sparkles.
+		level.levelEvent(1505, grown, 15);
+		return true;
 	}
 
 	private boolean willFetch() {
@@ -325,9 +370,9 @@ public final class FletchedArrow extends ModArrow {
 		this.fetched = data.applyAsInt("Fetched") != 0;
 	}
 
-	/** Opens up the game's constructor for placing a block somewhere the player isn't looking. */
-	private static final class TorchContext extends UseOnContext {
-		private TorchContext(Level level, Player player, ItemStack stack, BlockHitResult hit) {
+	/** Opens up the game's constructor for using an item somewhere the player isn't looking. */
+	private static final class AimedContext extends UseOnContext {
+		private AimedContext(Level level, Player player, ItemStack stack, BlockHitResult hit) {
 			super(level, player, InteractionHand.MAIN_HAND, stack, hit);
 		}
 	}

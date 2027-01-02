@@ -34,7 +34,7 @@ public final class Fletched {
 	public static final Map<ArrowKind, Item> arrowItems = new LinkedHashMap<>();
 	public static EntityType<FletchedArrow> arrowEntity;
 	public static MenuType<FletchingMenu> menu;
-	/** Whether other mods let a player use what's in their main hand on a block. Only for loaders that don't ask them when a block is placed. */
+	/** Whether other mods let a player use what's in their main hand on a block. Every loader has its own way to ask them. */
 	public static BiPredicate<Player, BlockHitResult> clickRule = (player, hit) -> true;
 
 	private Fletched() {

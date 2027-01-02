@@ -20,7 +20,11 @@ import time
 
 from smoke_test import NAMES, ROOT, Server, Tests, complaints, find_jar, find_target, free_port, loader_version, prepare
 
-ARROWS = json.loads((ROOT / 'common/resources/data/minecraft/tags/item/arrows.json').read_text())['values']
+RELEASES = json.loads((ROOT / 'releases.json').read_text())
+VERSION, RELEASE = max(((v, r) for v, r in RELEASES.items() if r['status'] == 'published'), key=lambda pair: [int(n) for n in pair[0].split('.')])
+# The ones the last release had. Newer ones can't be in a world from back then.
+ARROWS = json.loads(subprocess.run(['git', 'show', f'{RELEASE["commit"]}:common/resources/data/minecraft/tags/item/arrows.json'],
+                                   cwd=ROOT, check=True, capture_output=True, text=True).stdout)['values']
 # Every potion with an effect that all versions have.
 POTIONS = [f'minecraft:{potion}' for potion in '''
     night_vision long_night_vision invisibility long_invisibility leaping long_leaping strong_leaping fire_resistance long_fire_resistance
@@ -229,7 +233,9 @@ def travel(loader, trip, folders, work):
             (place / f'{world}.log').write_text('\n'.join(server.lines))
             if not old:
                 # Forge and NeoForge have changed what they call a mod's data pack, and say this about every mod.
-                trouble = [line for line in complaints(server.lines, place) if not line.endswith('Missing data pack mod:fletched')]
+                # Forge also numbers items again when a mod has more of them than before, and mentions each one that is new.
+                trouble = [line for line in complaints(server.lines, place) if not line.endswith('Missing data pack mod:fletched')
+                           and not ('Object did not get ID it asked for' in line and not any(f'Name: {name} ' in line for name in ARROWS))]
                 tests.report(f'{step}: no complaints about the mod in the log', not trouble)
                 for line in trouble[:5]:
                     tests.say('      ' + line[:220])
@@ -240,14 +246,12 @@ def travel(loader, trip, folders, work):
 
 def last_release():
     """Builds the jars of the last release, unless that was done before."""
-    releases = json.loads((ROOT / 'releases.json').read_text())
-    version, release = max(((v, r) for v, r in releases.items() if r['status'] == 'published'), key=lambda pair: [int(n) for n in pair[0].split('.')])
-    folder = ROOT / 'build' / 'last-release' / version
+    folder = ROOT / 'build' / 'last-release' / VERSION
     if not (folder / 'built').exists():
-        print(f'building {version} from {release["commit"]}', flush=True)
+        print(f'building {VERSION} from {RELEASE["commit"]}', flush=True)
         shutil.rmtree(folder, ignore_errors=True)
         subprocess.run(['git', 'clone', '-q', str(ROOT), str(folder)], check=True)
-        subprocess.run(['git', 'checkout', '-q', release['commit']], cwd=folder, check=True)
+        subprocess.run(['git', 'checkout', '-q', RELEASE['commit']], cwd=folder, check=True)
         subprocess.run(['./gradlew', '--max-workers=2', 'dist'], cwd=folder, check=True)
         subprocess.run(['./gradlew', '--stop'], cwd=folder, check=True)
         (folder / 'built').touch()

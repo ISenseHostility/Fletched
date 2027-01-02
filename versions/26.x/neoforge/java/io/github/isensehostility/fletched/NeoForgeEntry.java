@@ -2,8 +2,12 @@ package io.github.isensehostility.fletched;
 
 import io.github.isensehostility.fletched.client.NeoForgeClient;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.util.TriState;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -20,6 +24,7 @@ public final class NeoForgeEntry {
 		modBus.addListener(NeoForgeEntry::setup);
 		modBus.addListener(NeoForgeEntry::fillCreativeTab);
 		NeoForge.EVENT_BUS.addListener(NeoForgeEntry::useBlock);
+		Fletched.clickRule = NeoForgeEntry::mayClick;
 		if (dist == Dist.CLIENT) {
 			NeoForgeClient.start(modBus);
 		}
@@ -46,5 +51,11 @@ public final class NeoForgeEntry {
 			event.setCancellationResult(InteractionResult.SUCCESS);
 			event.setCanceled(true);
 		}
+	}
+
+	/** Asks other mods about a click, as the game does when a player uses an item on a block. */
+	private static boolean mayClick(Player player, BlockHitResult hit) {
+		PlayerInteractEvent.RightClickBlock event = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, hit.getBlockPos(), hit);
+		return !NeoForge.EVENT_BUS.post(event).isCanceled() && event.getUseItem() != TriState.FALSE;
 	}
 }

@@ -3,7 +3,7 @@
 	"id": "fletched",
 	"version": "${version}",
 	"name": "Fletched",
-	"description": "The fletching table finally works. Swap an arrow's parts and it does chores: places torches, bounces off walls, flies dead straight, dives, starts fires and fetches your loot.",
+	"description": "The fletching table finally works. Swap an arrow's parts and it does chores: places torches, grows plants, bounces off walls, flies dead straight, dives, starts fires and fetches your loot.",
 	"authors": [
 		"ISenseHostility"
 	],

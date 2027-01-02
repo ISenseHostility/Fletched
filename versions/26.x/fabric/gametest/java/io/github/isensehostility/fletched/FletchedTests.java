@@ -1,12 +1,17 @@
 package io.github.isensehostility.fletched;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -31,6 +36,8 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -39,11 +46,15 @@ public class FletchedTests {
 	private static final BlockPos TABLE = new BlockPos(1, 1, 1);
 	private static final Item[] TAILS = {Items.FEATHER, Items.PHANTOM_MEMBRANE, Items.STRING};
 	private static final Item[] SHAFTS = {Items.STICK, Items.BLAZE_ROD, Items.BAMBOO};
-	private static final Item[] TIPS = {Items.FLINT, Items.COAL, Items.SLIME_BALL};
+	private static final Item[] TIPS = {Items.FLINT, Items.COAL, Items.SLIME_BALL, Items.BONE_MEAL};
 
 	/** Someone who plays survival, at a spot in the test. */
 	private static ServerPlayer player(GameTestHelper test, double x, double y, double z) {
-		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "fletcher"), false);
+		return player(test, UUID.randomUUID(), x, y, z);
+	}
+
+	private static ServerPlayer player(GameTestHelper test, UUID id, double x, double y, double z) {
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "fletcher"), false);
 		ServerPlayer player = new ServerPlayer(test.getLevel().getServer(), test.getLevel(), cookie.gameProfile(), cookie.clientInformation());
 		Connection connection = new Connection(PacketFlow.SERVERBOUND);
 		new EmbeddedChannel(connection);
@@ -369,6 +380,89 @@ public class FletchedTests {
 			test.assertBlockNotPresent(Blocks.WALL_TORCH, new BlockPos(4, 3, 6));
 			player.discard();
 			test.succeed();
+		});
+	}
+
+	private static final BlockPos CROP = new BlockPos(4, 1, 5);
+
+	/** Shoots at what the wheat stands on, because an arrow flies through the wheat itself. It drops a bit on the way. */
+	private static FletchedArrow shootAtWheat(GameTestHelper test, ServerPlayer player) {
+		floorAndWall(test);
+		test.setBlock(CROP.below(), Blocks.FARMLAND);
+		test.setBlock(CROP, Blocks.WHEAT);
+		return shoot(test, player, new ArrowKind(Part.Tip.GROWING, Part.Shaft.PLAIN, Part.Tail.FETCHING), new Vec3(4.5, 1.1, 5.5));
+	}
+
+	private static int age(GameTestHelper test) {
+		return test.getBlockState(CROP).getValue(CropBlock.AGE);
+	}
+
+	@GameTest
+	public void growsForAPlayer(GameTestHelper test) {
+		ServerPlayer player = player(test, 4.5, 1, 0.5);
+		FletchedArrow arrow = shootAtWheat(test, player);
+		test.succeedWhen(() -> {
+			test.assertTrue(age(test) > 0, "the wheat didn't grow");
+			test.assertTrue(arrow.isRemoved(), "the arrow is still there");
+			assertCount(test, player, Items.BONE_MEAL, 0);
+			player.discard();
+		});
+	}
+
+	/** It comes back when there was nothing to grow, and can be used again. */
+	@GameTest
+	public void growingArrowComesBackFromStone(GameTestHelper test) {
+		floorAndWall(test);
+		ServerPlayer player = player(test, 4.5, 1, 0.5);
+		shoot(test, player, fetching(Part.Tip.GROWING), new Vec3(4.5, 3.5, 7));
+		test.succeedWhen(() -> {
+			assertCount(test, player, fetching(Part.Tip.GROWING).item(), 1);
+			player.discard();
+		});
+	}
+
+	@GameTest
+	public void nothingGrowsForAnAdventurer(GameTestHelper test) {
+		ServerPlayer player = player(test, 4.5, 1, 0.5);
+		player.setGameMode(GameType.ADVENTURE);
+		shootAtWheat(test, player);
+		test.succeedWhen(() -> {
+			assertCount(test, player, fetching(Part.Tip.GROWING).item(), 1);
+			test.assertValueEqual(age(test), 0, "the age of the wheat");
+			player.discard();
+		});
+	}
+
+	@GameTest
+	public void nothingGrowsInAClaim(GameTestHelper test) {
+		ServerPlayer player = player(test, 4.5, 1, 0.5);
+		UseBlockCallback.EVENT.register((someone, level, hand, hit) ->
+			someone == player && someone.getItemInHand(hand).is(Items.BONE_MEAL) ? InteractionResult.FAIL : InteractionResult.PASS);
+		shootAtWheat(test, player);
+		test.succeedWhen(() -> {
+			assertCount(test, player, fetching(Part.Tip.GROWING).item(), 1);
+			test.assertValueEqual(age(test), 0, "the age of the wheat");
+			player.discard();
+		});
+	}
+
+	/** Someone who made all 26 arrows of the last version only needs the new ones. */
+	@GameTest
+	public void everyArrowKeepsItsProgress(GameTestHelper test) throws IOException {
+		UUID id = UUID.randomUUID();
+		String made = ArrowKind.ALL.stream().filter(kind -> !kind.isPlain() && kind.tip() != Part.Tip.GROWING)
+			.map(kind -> '"' + kind.id() + "\": \"2027-01-01 08:00:00 +0000\"").collect(Collectors.joining(", "));
+		Path folder = Files.createDirectories(test.getLevel().getServer().getWorldPath(LevelResource.PLAYER_ADVANCEMENTS_DIR));
+		Files.writeString(folder.resolve(id + ".json"),
+			"{\"fletched:adventure/make_every_arrow\": {\"criteria\": {" + made + "}, \"done\": true}, \"DataVersion\": " + Compat.dataVersion() + "}");
+		ServerPlayer player = player(test, id, 2.5, 1, 1.5);
+		AdvancementHolder advancement = test.getLevel().getServer().getAdvancements().get(Compat.id("adventure/make_every_arrow"));
+		test.assertFalse(player.getAdvancements().getOrStartProgress(advancement).isDone(), "the new arrows don't count");
+		ArrowKind.ALL.stream().filter(kind -> kind.tip() == Part.Tip.GROWING).forEach(kind -> player.getInventory().add(new ItemStack(kind.item())));
+		test.onEachTick(player::doTick);
+		test.succeedWhen(() -> {
+			test.assertTrue(player.getAdvancements().getOrStartProgress(advancement).isDone(), "the old arrows don't count anymore");
+			player.discard();
 		});
 	}
 }

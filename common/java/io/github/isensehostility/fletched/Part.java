@@ -29,7 +29,7 @@ interface Part {
 
 	/** What happens when it hits something. */
 	enum Tip implements Part {
-		PLAIN, TORCH, BOUNCY;
+		PLAIN, TORCH, BOUNCY, GROWING;
 
 		private final TagKey<Item> tag = Part.tag("tips", this);
 

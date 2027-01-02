@@ -325,6 +325,114 @@
 					}
 				]
 			}
+		},
+		"growing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:growing_arrow"
+						]
+					}
+				]
+			}
+		},
+		"straight_growing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_growing_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_growing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_growing_arrow"
+						]
+					}
+				]
+			}
+		},
+		"blazing_growing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:blazing_growing_arrow"
+						]
+					}
+				]
+			}
+		},
+		"straight_blazing_growing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_blazing_growing_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_blazing_growing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_blazing_growing_arrow"
+						]
+					}
+				]
+			}
+		},
+		"diving_growing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:diving_growing_arrow"
+						]
+					}
+				]
+			}
+		},
+		"straight_diving_growing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:straight_diving_growing_arrow"
+						]
+					}
+				]
+			}
+		},
+		"fetching_diving_growing_arrow": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"fletched:fetching_diving_growing_arrow"
+						]
+					}
+				]
+			}
 		}
 	}
 }

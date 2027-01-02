@@ -2,12 +2,16 @@ package io.github.isensehostility.fletched;
 
 import io.github.isensehostility.fletched.client.ForgeClient;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -25,6 +29,7 @@ public final class ForgeEntry {
 		modBus.addListener(ForgeEntry::setup);
 		modBus.addListener(ForgeEntry::fillCreativeTab);
 		MinecraftForge.EVENT_BUS.addListener(ForgeEntry::useBlock);
+		Fletched.clickRule = ForgeEntry::mayClick;
 		if (FMLEnvironment.dist == Dist.CLIENT) {
 			ForgeClient.start(modBus);
 		}
@@ -51,5 +56,11 @@ public final class ForgeEntry {
 			event.setCancellationResult(InteractionResult.SUCCESS);
 			event.setCanceled(true);
 		}
+	}
+
+	/** Asks other mods about a click, as the game does when a player uses an item on a block. */
+	private static boolean mayClick(Player player, BlockHitResult hit) {
+		PlayerInteractEvent.RightClickBlock event = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, hit.getBlockPos(), hit);
+		return !MinecraftForge.EVENT_BUS.post(event) && event.getUseItem() != Event.Result.DENY;
 	}
 }

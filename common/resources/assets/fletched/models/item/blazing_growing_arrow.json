@@ -1,0 +1,16 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "fletched:item/shaft_blazing",
+		"layer1": "fletched:item/tail_plain",
+		"layer2": "fletched:item/tip_growing"
+	},
+	"overrides": [
+		{
+			"predicate": {
+				"fletched:tipped": 1
+			},
+			"model": "fletched:item/tipped/blazing_growing_arrow"
+		}
+	]
+}

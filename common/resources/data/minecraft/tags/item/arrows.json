@@ -25,6 +25,15 @@
 		"fletched:fetching_blazing_bouncy_arrow",
 		"fletched:diving_bouncy_arrow",
 		"fletched:straight_diving_bouncy_arrow",
-		"fletched:fetching_diving_bouncy_arrow"
+		"fletched:fetching_diving_bouncy_arrow",
+		"fletched:growing_arrow",
+		"fletched:straight_growing_arrow",
+		"fletched:fetching_growing_arrow",
+		"fletched:blazing_growing_arrow",
+		"fletched:straight_blazing_growing_arrow",
+		"fletched:fetching_blazing_growing_arrow",
+		"fletched:diving_growing_arrow",
+		"fletched:straight_diving_growing_arrow",
+		"fletched:fetching_diving_growing_arrow"
 	]
 }

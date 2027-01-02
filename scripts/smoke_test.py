@@ -24,6 +24,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FABRIC_LOADER, FABRIC_INSTALLER = '0.20.1', '2.0.1'
 NAMES = {'fabric': 'Fabric', 'forge': 'Forge', 'neoforge': 'NeoForge'}
 ARROW = 'fletched:arrow'
+# So that plants only grow because of an arrow. The rule has had two names, and the server only minds the one it doesn't know.
+NOTHING_GROWS = ('gamerule randomTickSpeed 0', 'gamerule random_tick_speed 0')
 # Ours to worry about if one of these shows up next to the mod's name.
 TROUBLE = re.compile(r'ERROR|WARN|Exception|Couldn.t|Failed|Unknown', re.I)
 
@@ -181,6 +183,7 @@ class Tests:
         s = self.server
         arrow = f'@e[type={ARROW}'
         s.run('forceload add 0 0 111 24', 'fill 0 99 0 47 99 24 stone')
+        s.run(*NOTHING_GROWS)
         self.clear()
 
         s.run('fill 9 100 2 9 110 14 stone')
@@ -205,6 +208,42 @@ class Tests:
         s.run('fill 2 100 5 8 100 11 stone', 'fill 3 100 6 7 100 10 water')
         self.shoot('torch_arrow', 5.5, 102.5, 8.5, (0, -1, 0))
         self.expect('under water it is just an arrow', f'if entity {arrow},nbt={{inGround:1b}}]', 'if block 5 100 8 water')
+
+        self.clear()
+        # Wheat drops off where it's dark, and it stays dark for a moment where a wall was. Nothing was built here before.
+        s.run('fill 30 99 5 30 99 11 farmland[moisture=7]', 'fill 30 100 5 30 100 11 wheat')
+        self.shoot('growing_arrow', 30.5, 102.5, 8.5, (0, -1, 0))
+        self.expect('a growing arrow makes wheat grow', 'if block 30 100 8 wheat', 'unless block 30 100 8 wheat[age=0]')
+        self.expect('and is gone', f'unless entity {arrow}]', 'unless entity @e[type=item]')
+        self.report('and the wheat next to it stays the same', s.check('if block 30 100 7 wheat[age=0]') and s.check('if block 30 100 9 wheat[age=0]'))
+        # Dispensers don't aim precisely, so there is wheat all around the spot it's aimed at.
+        self.clear()
+        s.run('fill 25 99 2 46 99 14 farmland[moisture=7]', 'fill 25 100 2 46 100 14 wheat')
+        self.dispense('growing_arrow', 24, 103, 8)
+        self.expect('one from a dispenser is used up in a field', 'if block 24 102 8 redstone_block', 'unless data block 24 103 8 Items[0]', f'unless entity {arrow}]')
+        text = ''.join(s.run('fill 25 100 2 46 100 14 air replace wheat[age=0]'))
+        found = re.search(r'filled (\d+) block', text)
+        self.report('and makes one plant grow', bool(found) and int(found.group(1)) == 22 * 13 - 1)
+        self.clear()
+        s.run('fill 25 99 2 46 99 14 stone', 'setblock 30 99 8 farmland[moisture=7]', 'setblock 30 100 8 wheat',
+              f'summon {ARROW} 30.5 102.5 8.5 {{Motion:[0d,-1d,0d],Owner:[I;1,2,3,4],item:{self.item("growing_arrow")}}}')
+        self.expect('when whoever shot it has left, nothing grows', f'if entity {arrow},nbt={{inGround:1b}}]', 'if block 30 100 8 wheat[age=0]')
+        self.clear()
+        s.run('setblock 30 99 8 stone', 'fill 3 99 6 7 99 10 grass_block')
+        self.shoot('growing_arrow', 5.5, 102.5, 8.5, (0, -1, 0))
+        self.expect('grass grows too', 'unless block 5 100 8 air', f'unless entity {arrow}]')
+        self.clear()
+        s.run('setblock 5 100 8 oak_sapling')
+        self.shoot('growing_arrow', 5.5, 102.5, 8.5, (0, -1, 0))
+        self.expect('and a sapling uses up the arrow', f'unless entity {arrow}]', 'unless block 5 100 8 air')
+        self.clear()
+        s.run('fill 3 99 6 7 99 10 stone')
+        self.shoot('growing_arrow', 5.5, 102.5, 8.5, (0, -1, 0))
+        self.expect('on stone it is just an arrow', f'if entity {arrow},nbt={{inGround:1b}}]')
+        self.clear()
+        s.run('fill 2 100 5 8 101 11 stone', 'fill 3 100 6 7 101 10 water')
+        self.shoot('diving_growing_arrow', 5.5, 103.5, 8.5, (0, -1, 0))
+        self.expect('under water it makes seagrass grow', 'unless block 5 100 8 water', 'unless block 5 100 8 air', f'unless entity {arrow}]')
 
         self.clear()
         s.run('fill 9 100 2 9 110 14 stone', 'fill 2 100 2 2 110 14 stone')

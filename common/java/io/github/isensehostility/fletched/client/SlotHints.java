@@ -17,7 +17,7 @@ final class SlotHints {
 		return switch (slot) {
 			case FletchingMenu.TAIL -> hint("tail", "feather", "phantom_membrane", "string");
 			case FletchingMenu.SHAFT -> hint("shaft", "stick", "blaze_rod", "bamboo");
-			case FletchingMenu.TIP -> hint("tip", "flint", "coal", "slimeball");
+			case FletchingMenu.TIP -> hint("tip", "flint", "coal", "slimeball", "bone_meal");
 			case FletchingMenu.POTION -> hint("potion", "any");
 			default -> List.of();
 		};

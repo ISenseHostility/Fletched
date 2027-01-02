@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the mod's textures and writes the models, tags and texts that repeat for all 26 arrows.
+"""Draws the mod's textures and writes the models, tags and texts that repeat for all 35 arrows.
 
     pip install pillow
     python art/make_assets.py
@@ -16,7 +16,7 @@ NEW_ITEMS = ROOT / 'versions/26.x/common/resources'  # Item definitions only exi
 ASSETS = COMMON / 'assets/fletched'
 DATA = COMMON / 'data'
 
-TIPS = ['', 'torch', 'bouncy']
+TIPS = ['', 'torch', 'bouncy', 'growing']
 SHAFTS = ['', 'blazing', 'diving']
 TAILS = ['', 'straight', 'fetching']
 
@@ -25,6 +25,7 @@ PARTS = {
     'tips/plain': ['minecraft:flint'],
     'tips/torch': ['minecraft:coal', 'minecraft:charcoal'],
     'tips/bouncy': ['minecraft:slime_ball', '#c:slime_balls', '#c:slimeballs', '#forge:slimeballs'],
+    'tips/growing': ['minecraft:bone_meal'],
     'shafts/plain': ['minecraft:stick', '#c:rods/wooden', '#c:wooden_rods', '#forge:rods/wooden'],
     'shafts/blazing': ['minecraft:blaze_rod', '#c:rods/blaze', '#c:blaze_rods', '#forge:rods/blaze'],
     'shafts/diving': ['minecraft:bamboo'],
@@ -102,6 +103,16 @@ TIP_ITEMS = {
 .........uxxvvu.
 ..........uuuu..
 """,
+    'growing': """
+...........gg.gg
+............gef.
+.............f..
+..........lllfl.
+.........lFFFfGl
+.........lFFFGGl
+.........lFGGGl.
+..........llll..
+""",
 }
 
 TAIL_ITEMS = {
@@ -178,6 +189,7 @@ TIP_ENTITY = {
     '': ['.kk.', '.nmk', 'lmnk', '.lmk', '.kk.'],
     'torch': ['.st.', 'ppsr', 'opts', 'opsr', '.st.'],
     'bouncy': ['uuu.', 'uwvu', 'uvvu', 'uxvu', 'uuu.'],
+    'growing': ['.ll.', 'lFFe', 'FFfg', 'lFFe', '.ll.'],
 }
 TAIL_ENTITY = {
     '': ['FGFGH..', '.GFGH..', '.......', '.GFGH..', 'FGFGH..'],
@@ -461,6 +473,7 @@ def main():
         'entity.fletched.arrow': 'Arrow',
         'fletched.effect.torch': 'Becomes a torch where it lands',
         'fletched.effect.bouncy': 'Bounces off walls',
+        'fletched.effect.growing': 'Makes plants grow where it lands',
         'fletched.effect.blazing': 'Sets fire to what it hits',
         'fletched.effect.diving': "Water doesn't slow it down",
         'fletched.effect.straight': 'Flies dead straight',
@@ -477,6 +490,7 @@ def main():
         'fletched.slot.tip.flint': 'Flint: an ordinary arrow',
         'fletched.slot.tip.coal': 'Coal: lands as a torch',
         'fletched.slot.tip.slimeball': 'Slimeball: bounces off walls',
+        'fletched.slot.tip.bone_meal': 'Bone Meal: makes plants grow',
         'fletched.slot.potion': 'Potion, if you like',
         'fletched.slot.potion.any': 'Tips all 8. You keep the bottle.',
     })

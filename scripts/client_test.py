@@ -28,7 +28,7 @@ import zipfile
 
 from PIL import Image, ImageChops
 
-from smoke_test import FABRIC_LOADER, NAMES, ROOT, Server, complaints, find_jar, find_target, free_port, java_home, loader_version, prepare
+from smoke_test import FABRIC_LOADER, NAMES, NOTHING_GROWS, ROOT, Server, complaints, find_jar, find_target, free_port, java_home, loader_version, prepare
 
 MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
 PLAYER = 'Fletcher'
@@ -101,15 +101,17 @@ def install_client(loader, minecraft, version, home, java):
         profile = json.loads(zipfile.ZipFile(installer).read('version.json'))
         done = home / f'installers/{loader}-{version}.done'
         (home / 'launcher_profiles.json').write_text('{"profiles":{}}')
-        for attempt in range(4):
-            if done.exists():
-                break
-            result = subprocess.run([java / 'bin' / 'java', '-jar', installer, '--installClient', home], cwd=home / 'installers', capture_output=True, text=True)
-            if result.returncode == 0:
-                done.touch()
-            else:
-                print(f'  install failed, trying again: {result.stdout[-200:]!r}', flush=True)
-                time.sleep(5)
+        if not done.exists():
+            with open(home / 'running', 'w') as running:
+                # Wait until no game is running. Forge and NeoForge 1.20.1 share a jar, and a game crashes when it's replaced.
+                fcntl.flock(running, fcntl.LOCK_EX)
+                for attempt in range(4):
+                    result = subprocess.run([java / 'bin' / 'java', '-jar', installer, '--installClient', home], cwd=home / 'installers', capture_output=True, text=True)
+                    if result.returncode == 0:
+                        done.touch()
+                        break
+                    print(f'  install failed, trying again: {result.stdout[-200:]!r}', flush=True)
+                    time.sleep(5)
         if not done.exists():
             raise SystemExit('could not install the game')
 
@@ -209,6 +211,8 @@ class Game:
             time.sleep(0.15)
         self.press()
         if shift:
+            # The game looks whether shift is down when it gets to the click, which takes a slow machine a while.
+            time.sleep(0.5)
             self.tool('keyup', 'Shift_L')
         time.sleep(0.3)
 
@@ -238,7 +242,7 @@ class Game:
 
 class Play:
     LEFT, TOP = (WIDTH // SCALE - 176) // 2, (HEIGHT // SCALE - 166) // 2
-    TAIL, POTION, RESULT = (26, 26), (80, 53), (138, 26)
+    TAIL, TIP, POTION, RESULT = (26, 26), (80, 26), (80, 53), (138, 26)
 
     def __init__(self, server, game, minecraft):
         self.server, self.game, self.old, self.passed, self.failed = server, game, minecraft == '1.20.1', 0, []
@@ -328,6 +332,7 @@ class Play:
         if look:
             self.game.shot('empty-table')
             self.report('an empty tail slot says what fits', self.hint(self.TAIL, 'hint-tail'))
+            self.report('and the one for the tip', self.hint(self.TIP, 'hint-tip'))
             self.report('and so does the one for the potion', self.hint(self.POTION, 'hint-potion'))
         for column in range(len(parts)):
             self.game.click(*self.hotbar(column), shift=True)
@@ -354,7 +359,7 @@ class Play:
         # Click once, in case the window only starts listening then.
         game.tool('mousemove', WIDTH // 2, HEIGHT // 2)
 
-        torch, fetching = 'fletched:straight_torch_arrow', 'fletched:fetching_arrow'
+        torch, fetching, growing = 'fletched:straight_torch_arrow', 'fletched:fetching_arrow', 'fletched:straight_growing_arrow'
         s.run(f'advancement revoke {PLAYER} everything')
         self.craft(['phantom_membrane', 'stick', 'coal', self.potion('potion', 'poison')], torch, 8, look=True)
         self.report('with the potion on all of them', self.count(torch, 'poison') == 8)
@@ -363,6 +368,8 @@ class Play:
         self.report('but not the one for every arrow', not self.earned('make_every_arrow'))
         self.close()
         self.craft(['string 2', 'stick 2', 'flint 2'], fetching, 16)
+        self.close()
+        self.craft(['phantom_membrane', 'stick', 'bone_meal'], growing, 8)
         self.close()
         self.craft(['bamboo 3'])
         self.close()
@@ -374,6 +381,16 @@ class Play:
         self.expect('a Straight Torch Arrow puts a torch on the wall', lambda: s.check('if block 19 101 12 wall_torch'))
         self.expect('and is used up', lambda: self.count(torch) == 7 and s.check('unless entity @e[type=fletched:arrow]'))
         game.shot('torch-on-the-wall')
+
+        s.run(*NOTHING_GROWS, 'fill 10 99 9 19 99 15 farmland[moisture=7]', 'fill 10 100 9 19 100 15 wheat')
+        self.give('bow', f'{growing} 8')
+        # Into the field, 10 blocks away. Nobody shoots precisely, so any plant will do.
+        self.shoot(9.2)
+        self.expect('a Straight Growing Arrow is used up in a field', lambda: self.count(growing) == 7 and s.check('unless entity @e[type=fletched:arrow]'))
+        game.shot('grown')
+        found = re.search(r'filled (\d+) block', ''.join(s.run('fill 10 100 9 19 100 15 air replace wheat[age=0]')))
+        self.report('and makes one plant grow', found and int(found.group(1)) == 10 * 7 - 1)
+        s.run('fill 10 100 9 19 100 15 air', 'fill 10 99 9 19 99 15 stone', 'kill @e[type=item]')
 
         self.give('bow', f'{fetching} 8')
         s.run('summon item 14.5 100.2 12.5 {Item:{id:"minecraft:diamond",%s}}' % ('Count:3b' if self.old else 'count:3'))
@@ -390,7 +407,7 @@ class Play:
         game.shot('in-the-air')
         s.run('kill @e[type=fletched:arrow]')
 
-        self.give(*(self.potion(name, 'poison') for name in names[:9]), *names)
+        self.give(*names)
         self.expect('every arrow there is earns the other advancement', lambda: self.earned('make_every_arrow'))
         if self.open(lambda: game.key('l'), 'the advancements open', width=252, height=140):
             time.sleep(0.5)
@@ -401,6 +418,9 @@ class Play:
             game.point(*self.hotbar(4))
             time.sleep(0.5)
             game.shot('all-items')
+            self.give(*(self.potion(name, 'poison') for name in names))
+            time.sleep(0.5)
+            game.shot('all-tipped')
             self.close()
 
         s.run(f'clear {PLAYER}', f'gamemode creative {PLAYER}')
@@ -450,6 +470,9 @@ def main():
         # One at a time, because the loaders' installers write to the same folder.
         fcntl.flock(lock, fcntl.LOCK_EX)
         installed = install_client(args.loader, args.minecraft, version, home, java)
+        # Kept until this script ends, so that nothing is replaced under the game.
+        running = open(home / 'running', 'w')
+        fcntl.flock(running, fcntl.LOCK_SH)
     port = free_port()
     command, _ = prepare(args.loader, args.minecraft, version, work / 'servers' / pair, jar, port)
     shutil.rmtree(work / 'servers' / pair / 'world', ignore_errors=True)
