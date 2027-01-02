@@ -1,4 +1,10 @@
 {
+	"1.2.0": {
+		"status": "publishing",
+		"commit": "9d3e846",
+		"runs": [],
+		"files": {}
+	},
 	"1.1.0": {
 		"status": "published",
 		"commit": "0c250bb",
