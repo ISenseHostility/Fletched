@@ -27,8 +27,9 @@ Use a fletching table and nothing happens. **Fletched** makes it work: swap the 
 <img src="branding/chores.gif" alt="A torch arrow lands as a torch in a dark tunnel, a bouncy arrow hits a slime around a corner, and a fetching arrow brings a gem back across a lava lake" width="100%">
 
 - **🔦 Light a cave from the entrance.** Shoot torches onto walls and ledges you can't reach.
+- **🌱 Farm from a distance.** An arrow with bone meal on its tip makes a plant grow where it lands.
 - **🎒 Get your loot without the walk.** An arrow can bring back the drops and XP from where it hits, even from across a lava lake.
-- **🧩 Mix any three parts.** Every combination works, which makes 27 different arrows.
+- **🧩 Mix any three parts.** Every combination works, which makes 36 different arrows.
 - **🧪 Add a potion.** One potion tips all eight arrows, with no dragon's breath needed.
 - **🪶 Nothing to grind for.** No new ores and no new blocks. It's all made from ordinary items.
 
@@ -39,6 +40,7 @@ Use a fletching table and nothing happens. **Fletched** makes it work: swap the 
 | :-: | --- | --- | --- |
 | <img src="branding/arrows/torch.png" alt="" width="48"> | **Torch** tip | Coal or charcoal | Becomes a torch where it lands |
 | <img src="branding/arrows/bouncy.png" alt="" width="48"> | **Bouncy** tip | Slimeball | Bounces off walls, up to six times |
+| <img src="branding/arrows/growing.png" alt="" width="48"> | **Growing** tip | Bone meal | Makes plants grow where it lands |
 | <img src="branding/arrows/blazing.png" alt="" width="48"> | **Blazing** shaft | Blaze rod | Sets fire to what it hits, and lights TNT, campfires and candles |
 | <img src="branding/arrows/diving.png" alt="" width="48"> | **Diving** shaft | Bamboo | Stays fast under water |
 | <img src="branding/arrows/straight.png" alt="" width="48"> | **Straight** tail | Phantom membrane | Flies dead straight, for about 190 blocks from a fully drawn bow |
@@ -48,6 +50,7 @@ Use a fletching table and nothing happens. **Fletched** makes it work: swap the 
 **Some good ones to start with:**
 
 - **Straight Torch Arrow:** aim at a spot far away and it gets a torch.
+- **Straight Growing Arrow:** bone meal for the far end of your field.
 - **Fetching Arrow:** shoot a chicken, and dinner comes to you.
 - **Fetching Diving Arrow:** fishing, but faster.
 - **Straight Blazing Arrow:** light TNT from a safe distance.
@@ -65,14 +68,16 @@ Use a fletching table and nothing happens. **Fletched** makes it work: swap the 
 3. Add a **potion** if you like. You get the bottle back.
 4. Take your **eight arrows**. Shift-click makes as many as you have parts for.
 
-They work in every bow, crossbow and dispenser, with all the enchantments you're used to. Two advancements on the Adventure tab keep track: one for your first arrow, and one for making all 26.
+They work in every bow, crossbow and dispenser, with all the enchantments you're used to. Two advancements on the Adventure tab keep track: one for your first arrow, and one for making all 35.
 
 <a name="good-to-know"></a>
 <img src="branding/headers/good-to-know.gif" alt="Good to know" width="100%">
 
 - **Torches need a place to go.** Under water, on a ceiling or on a block that can't hold a torch, the arrow just sticks, and you can pick it up again.
 - **Torches follow the rules.** They're placed as if you did it by hand, so not in adventure mode, under spawn protection or in land that others have claimed. If you leave before the arrow lands, it stays an arrow.
-- **The torch is the end of the arrow.** A Fetching Torch Arrow only comes back when it couldn't leave its torch.
+- **Plants don't stop an arrow.** To make a crop or a sapling grow, shoot at the ground it stands on. One arrow is one use of bone meal, also on grass and under water.
+- **Growing follows the same rules.** Where you can't use bone meal by hand, or when there's nothing to grow, the arrow stays an arrow.
+- **The torch is the end of the arrow.** A Fetching Torch Arrow only comes back when it couldn't leave its torch, and a Fetching Growing Arrow when nothing grew.
 - **Items ride on the arrow.** A fetching arrow never has your things in its pocket, so nothing gets lost. If your inventory is full, they drop at your feet. Other players can't take the arrow or its items while it flies back to you.
 - **A fetching arrow comes back to players.** From a dispenser, or when you're in another dimension, it stays where it lands.
 - **A potion lasts an eighth as long** on an arrow, just like on the tipped arrows you know. With only ordinary parts you get exactly those.
@@ -109,7 +114,7 @@ There's no config file. What counts as a part is up to item tags, so a data pack
 
 | Tag | Holds |
 | --- | --- |
-| `fletched:tips/plain`, `fletched:tips/torch`, `fletched:tips/bouncy` | Tips |
+| `fletched:tips/plain`, `fletched:tips/torch`, `fletched:tips/bouncy`, `fletched:tips/growing` | Tips |
 | `fletched:shafts/plain`, `fletched:shafts/blazing`, `fletched:shafts/diving` | Shafts |
 | `fletched:tails/plain`, `fletched:tails/straight`, `fletched:tails/fetching` | Tails |
 | `fletched:fletching_tables` (blocks) | Blocks that open the menu |

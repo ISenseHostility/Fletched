@@ -46,6 +46,7 @@ const parts = [
   ['plain', {}],
   ['torch', { tip: 'torch' }],
   ['bouncy', { tip: 'bouncy' }],
+  ['growing', { tip: 'growing' }],
   ['blazing', { shaft: 'blazing' }],
   ['diving', { shaft: 'diving' }],
   ['straight', { tail: 'straight' }],

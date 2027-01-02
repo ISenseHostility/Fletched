@@ -583,7 +583,7 @@
   // ----------------------------------------------------------- the mod's own
   /** The mod's arrows, put together from its textures: `item(tip, shaft, tail)` lies in a slot, `side(id)` is in flight. */
   async function arrows() {
-    const parts = ['tip_plain', 'tip_torch', 'tip_bouncy', 'shaft_plain', 'shaft_blazing', 'shaft_diving', 'tail_plain', 'tail_straight', 'tail_fetching'];
+    const parts = ['tip_plain', 'tip_torch', 'tip_bouncy', 'tip_growing', 'shaft_plain', 'shaft_blazing', 'shaft_diving', 'tail_plain', 'tail_straight', 'tail_fetching'];
     const ids = ['arrow', 'torch_arrow', 'bouncy_arrow', 'blazing_arrow', 'diving_arrow', 'straight_arrow', 'fetching_arrow'];
     const layers = await textures(parts.map((name) => 'item/' + name)), flying = await textures(ids.map((id) => 'entity/' + id));
     return {

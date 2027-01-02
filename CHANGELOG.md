@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+A new tip that makes plants grow. In multiplayer, the server and every player need to update together.
+
+- **Growing** tips, made from bone meal: the arrow does what bone meal does where it lands. Shoot at the ground under your crops and saplings, or at grass or the bottom of a lake.
+- It works together with every tail, shaft and potion, which makes nine new arrows. There are 36 now.
+- It follows the same rules as a torch arrow: nothing grows where you can't use bone meal by hand, like in adventure mode or in land that others have claimed. Tested with Open Parties and Claims. If there's nothing to grow, it stays an arrow.
+- The advancement for making every arrow asks for the new ones too. If you had it already, you only need those nine.
+
 ## 1.1.0
 
 Two advancements, and fixes for servers.
